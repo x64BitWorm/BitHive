@@ -1,0 +1,200 @@
+package bee_manager
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	fp "path/filepath"
+	"unilib/models"
+	mbm "unilib/models/bee_manager"
+	"unilib/models/messages"
+	"unilib/network"
+	"unilib/services"
+	"unilib/storage"
+	"unilib/utils"
+)
+
+type BeeManager struct {
+	config *models.BeeConfig
+
+	fileCertPath    string
+	db              *storage.BeeStorage
+	fileTreeManager *services.FileTreeManager
+	ctx             context.Context
+	ctxCancel       context.CancelFunc
+
+	findAgent *network.UdpAgent
+
+	hiveAddress    *string
+	signupCallback func(token string) bool
+	signalCallback func(signal messages.Signal)
+}
+
+func NewBeeManager(config *models.BeeConfig) (*BeeManager, error) {
+	if config == nil {
+		return nil, errors.New("unable to initialize BeeManager without config")
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	return &BeeManager{
+		config:          config,
+		fileCertPath:    fp.Join(config.WorkingPath, "cert.pem"),
+		db:              storage.NewBeeStorage(fp.Join(config.WorkingPath, "sqlite.db")),
+		fileTreeManager: services.NewFileTreeManager(),
+		ctx:             ctx,
+		ctxCancel:       cancel,
+
+		findAgent: network.NewUdpAgent(config.Port),
+	}, nil
+}
+
+func (bm *BeeManager) IsHiveAdded() bool {
+	if _, err := os.Stat(bm.fileCertPath); err == nil {
+		return true
+	}
+
+	return false
+}
+
+func (bm *BeeManager) RegisterSignupCallback(callback func(token string) bool) {
+	bm.signupCallback = callback
+}
+
+func (bm *BeeManager) RegisterSignalCallback(callback func(signal messages.Signal)) {
+	firstRun := bm.signalCallback == nil
+	bm.signalCallback = callback
+	if firstRun {
+		go bm.connectSignalPipe()
+	}
+}
+
+func (bm *BeeManager) DetectHostAddress() bool {
+	if hiveAddress, ok := bm.db.GetSetting(mbm.SettingHiveAddress); ok {
+		if bm.tryPing(hiveAddress) {
+			bm.hiveAddress = utils.Ptr(fmt.Sprintf("%s:%d", hiveAddress, bm.config.Port))
+			return true
+		}
+	}
+
+	if hiveAddress, err := bm.findAgent.FindEndpoint("BitHive"); err == nil {
+		bm.hiveAddress = utils.Ptr(fmt.Sprintf("%s:%d", hiveAddress, bm.config.Port))
+		return true
+	}
+
+	return false
+}
+
+func (bm *BeeManager) connectSignalPipe() error {
+	cw, err := bm.createAuthClient("Signal")
+	if err != nil {
+		return fmt.Errorf("cannot init client: %w", err)
+	}
+	defer cw.Close()
+
+	msgPipe := make(chan messages.Message)
+	go func() {
+		for {
+			msg, err := cw.Read(60*60, messages.MsgTypeSignal)
+			if err != nil {
+				bm.ctxCancel()
+				break
+			}
+			msgPipe <- msg
+		}
+	}()
+
+loop:
+	for {
+		select {
+		case <-bm.ctx.Done():
+			break loop
+		case msg, ok := <-msgPipe:
+			if !ok {
+				break loop
+			}
+			switch m := msg.(type) {
+			case *messages.Signal:
+				bm.signalCallback(*m)
+			}
+		}
+	}
+
+	return nil
+}
+
+func (bm *BeeManager) Stop() {
+	bm.ctxCancel()
+}
+
+func (bm *BeeManager) tryPing(address string) bool {
+	client := network.NewTlsClient(bm.fileCertPath)
+	conn, _, err := client.Connect(address, true)
+	if err != nil {
+		return false
+	}
+	defer conn.Close()
+	cw := network.NewConnWrapper(&conn, bm.buildConnWrapperHandlers())
+
+	err = cw.Write(1, &messages.InitialHello{
+		ProcessorSlug: "Ping",
+	})
+
+	msg, err := cw.Read(1, messages.MsgTypeStatusFlag)
+	if err != nil {
+		return false
+	}
+	switch m := msg.(type) {
+	case *messages.StatusFlag:
+		if m.Status != messages.StatusSuccess {
+			return false
+		}
+	default:
+		return false
+	}
+
+	return true
+}
+
+func (bm *BeeManager) createAuthClient(processorSlug string) (*network.ConnWrapper, error) {
+	if bm.hiveAddress == nil {
+		return nil, fmt.Errorf("hive address not specified")
+	}
+	client := network.NewTlsClient(bm.fileCertPath)
+	conn, _, err := client.Connect(*bm.hiveAddress, false)
+	if err != nil {
+		return nil, fmt.Errorf("cannot init client: %w", err)
+	}
+	cw := network.NewConnWrapper(&conn, bm.buildConnWrapperHandlers())
+	if cw == nil {
+		return nil, fmt.Errorf("cannot build connection wrapper")
+	}
+
+	if token, ok := bm.db.GetSetting(mbm.SettingToken); ok {
+		err = cw.Write(1, &messages.InitialHello{
+			ProcessorSlug: processorSlug,
+			Fields: map[string]string{
+				"TOKEN": token,
+			},
+		})
+		if err != nil {
+			return nil, fmt.Errorf("cannot send initialHello: %w", err)
+		}
+	} else {
+		return nil, fmt.Errorf("token not found in db")
+	}
+
+	return cw, nil
+}
+
+func (hm *BeeManager) buildConnWrapperHandlers() []messages.Message {
+	return []messages.Message{
+		&messages.InitialHello{},
+		&messages.StatusFlag{},
+		&messages.SimpleRequest{},
+		&messages.DeviceBackupSettingsMsg{},
+		&messages.Signal{},
+		&messages.FileTreeMsg{},
+		&messages.FileUploadMsg{},
+	}
+}

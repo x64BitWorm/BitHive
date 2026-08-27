@@ -1,0 +1,213 @@
+package hive_manager
+
+import (
+	"errors"
+	"fmt"
+	"net"
+	"os"
+	fp "path/filepath"
+	"sync"
+	"time"
+	"unilib/models"
+	"unilib/models/messages"
+	"unilib/network"
+	"unilib/services"
+	"unilib/storage"
+)
+
+type HiveManager struct {
+	config          *models.HiveConfig[ProcessorContext]
+	Db              *storage.HiveStorage
+	fileTreeManager *services.FileTreeManager
+
+	fileCertPath string
+	fileKeyPath  string
+
+	server    *network.TlsServer
+	findAgent *network.UdpAgent
+	procs     map[string]network.Processor[ProcessorContext]
+
+	connectedDevices      map[int](chan messages.Signal)
+	connectedDevicesMutex sync.RWMutex
+
+	signupTill     *time.Time
+	signupCallback func(token string) bool
+}
+
+type ProcessorContext struct {
+	Fields   map[string]string
+	DeviceId *int
+	Hive     *HiveManager
+}
+
+func NewHiveManager(config *models.HiveConfig[ProcessorContext]) (*HiveManager, error) {
+	if config == nil {
+		return nil, errors.New("unable to initialize HiveManager without config")
+	}
+
+	procs := make(map[string]network.Processor[ProcessorContext], len(config.Processors))
+	for _, proc := range config.Processors {
+		procs[proc.GetInfo().Slug] = proc
+	}
+
+	return &HiveManager{
+		config:          config,
+		fileTreeManager: services.NewFileTreeManager(),
+
+		findAgent: network.NewUdpAgent(config.ListenPort),
+		procs:     procs,
+
+		connectedDevices: make(map[int]chan messages.Signal),
+	}, nil
+}
+
+func (hm *HiveManager) StartServer() error {
+	err := hm.initializeHive()
+	if err != nil {
+		return fmt.Errorf("cannot initialize HiveManager: %w", err)
+	}
+
+	hm.server = network.NewTlsServer(hm.fileCertPath, hm.fileKeyPath, hm.initialConnectionProcessor)
+	err = hm.server.Serve(hm.config.ListenInterface, hm.config.ListenPort)
+	if err != nil {
+		return fmt.Errorf("cannot start server: %w", err)
+	}
+
+	hm.Db = storage.NewHiveStorage(fp.Join(hm.config.WorkingPath, "sqlite.db"))
+
+	err = hm.findAgent.StartListener("BitHive")
+	if err != nil {
+		return fmt.Errorf("cannot start find agent: %w", err)
+	}
+
+	return nil
+}
+
+func (hm *HiveManager) StopServer() error {
+	err1 := hm.server.Stop()
+	err2 := hm.findAgent.StopListener()
+	if err1 != nil {
+		return err1
+	}
+	if err2 != nil {
+		return err2
+	}
+
+	hm.connectedDevicesMutex.Lock()
+	for devId := range hm.connectedDevices {
+		close(hm.connectedDevices[devId])
+	}
+	hm.connectedDevicesMutex.Unlock()
+
+	return nil
+}
+
+func (hm *HiveManager) RegisterSignupCallback(callback func(token string) bool, till time.Time) {
+	hm.signupCallback = callback
+	hm.signupTill = &till
+}
+
+func (hm *HiveManager) ListDevicesForSignal() []int {
+	hm.connectedDevicesMutex.RLock()
+	result := make([]int, len(hm.connectedDevices))
+	idx := 0
+	for deviceId := range hm.connectedDevices {
+		result[idx] = deviceId
+		idx += 1
+	}
+	hm.connectedDevicesMutex.RUnlock()
+	return result
+}
+
+func (hm *HiveManager) SendSignal(deviceId int, signal messages.Signal) error {
+	if devChan, ok := hm.connectedDevices[deviceId]; ok {
+		devChan <- signal
+		return nil
+	}
+
+	return fmt.Errorf("device not found")
+}
+
+func (hm *HiveManager) initialConnectionProcessor(conn net.Conn) error {
+	defer conn.Close()
+	cw := network.NewConnWrapper(&conn, hm.buildConnWrapperHandlers())
+
+	msg, err := cw.Read(1, messages.MsgTypeInitialHello)
+	if err != nil {
+		return fmt.Errorf("cannot get initial hello: %w", err)
+	}
+
+	var deviceId *int
+	switch m := msg.(type) {
+	case *messages.InitialHello:
+		if proc, ok := hm.procs[m.ProcessorSlug]; ok {
+			if proc.GetInfo().NeedAuth {
+				token, ok := m.Fields["TOKEN"]
+				if !ok {
+					return fmt.Errorf("auth failed: token not provided")
+				}
+				if deviceId = hm.checkAuth(token); deviceId == nil {
+					return fmt.Errorf("auth failed")
+				}
+			}
+			procCtx := ProcessorContext{
+				Fields:   m.Fields,
+				DeviceId: deviceId,
+				Hive:     hm,
+			}
+			if _, err := proc.Process(cw, procCtx); err != nil {
+				return fmt.Errorf("error while processing %s: %w", m.ProcessorSlug, err)
+			}
+		}
+	default:
+		return fmt.Errorf("wrong message type")
+	}
+
+	return nil
+}
+
+func (hm *HiveManager) buildConnWrapperHandlers() []messages.Message {
+	return []messages.Message{
+		&messages.InitialHello{},
+		&messages.StatusFlag{},
+		&messages.SimpleRequest{},
+		&messages.DeviceBackupSettingsMsg{},
+		&messages.Signal{},
+		&messages.FileTreeMsg{},
+		&messages.FileUploadMsg{},
+	}
+}
+
+func (hm *HiveManager) checkAuth(token string) *int {
+	if id, ok := hm.Db.GetDeviceId(token); ok {
+		return &id
+	}
+
+	return nil
+}
+
+func (hm *HiveManager) initializeHive() error {
+	hm.fileCertPath = fp.Join(hm.config.WorkingPath, "cert.pem")
+	hm.fileKeyPath = fp.Join(hm.config.WorkingPath, "key.pem")
+
+	if err := hm.checkCertificate(); err != nil {
+		return fmt.Errorf("cannot check certificate: %w", err)
+	}
+
+	return nil
+}
+
+func (hm *HiveManager) checkCertificate() error {
+	_, errFileCert := os.Stat(hm.fileCertPath)
+	_, errFileKey := os.Stat(hm.fileKeyPath)
+	if errors.Is(errFileCert, os.ErrNotExist) || errors.Is(errFileKey, os.ErrNotExist) {
+		certMan := network.NewCertificateManager()
+		if err := certMan.GeneratePair(hm.fileCertPath, hm.fileKeyPath); err != nil {
+			return fmt.Errorf("cannot generate certificate: %w", err)
+		}
+	} else if errFileCert != nil || errFileKey != nil {
+		return fmt.Errorf("cannot check file existence")
+	}
+
+	return nil
+}

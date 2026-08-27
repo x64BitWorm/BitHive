@@ -1,0 +1,156 @@
+import 'dart:ffi';
+import 'package:bit_hive/services/settings_service.dart';
+import 'package:ffi/ffi.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../main.dart';
+import '../models/bridge_models.dart';
+import '../utils/json.dart';
+
+typedef InJsonOutErrorNative = Pointer<Utf8> Function(Pointer<Utf8>);
+typedef InVoidOutJsonNative = Pointer<Utf8> Function();
+typedef InBoolOutVoidNative = Void Function(Bool);
+typedef InVoidOutVoidNative = Void Function();
+
+typedef InJsonOutErrorDart = Pointer<Utf8> Function(Pointer<Utf8>);
+typedef InVoidOutJsonDart = Pointer<Utf8> Function();
+typedef InBoolOutVoidDart = void Function(bool);
+typedef InVoidOutVoidDart = void Function();
+
+typedef NativeFn = Void Function(Pointer<Utf8>);
+typedef GoRegisterNative = Void Function(Pointer<NativeFunction<NativeFn>>);
+typedef GoRegisterDart = void Function(Pointer<NativeFunction<NativeFn>>);
+
+// Interface to BitHive binary
+class BridgeService {
+  final SettingsService _settingsService = getIt<SettingsService>();
+  final DynamicLibrary _nativeLib;
+
+  final InVoidOutJsonDart _getHiveStatusPointer;
+  final InJsonOutErrorDart _hiveStartPointer;
+  final InVoidOutJsonDart _getHiveListDevices;
+  final GoRegisterDart _signupCallback;
+  final InBoolOutVoidDart _newDevicePutInputPointer;
+  final InVoidOutVoidDart _newDeviceStopListener;
+  final InJsonOutErrorDart _hiveUpdateDeviceSettings;
+  final InVoidOutJsonDart _hiveStopPointer;
+
+  static Future<BridgeService> init() async {
+    final nativeLib = DynamicLibrary.open("bithive.dll");
+    final getHiveStatusPointer = nativeLib
+        .lookup<NativeFunction<InVoidOutJsonNative>>('GetHiveStatus')
+        .asFunction<InVoidOutJsonDart>();
+    final hiveStartPointer = nativeLib
+        .lookup<NativeFunction<InJsonOutErrorNative>>('HiveStart')
+        .asFunction<InJsonOutErrorDart>();
+    final getHiveListDevices = nativeLib
+        .lookup<NativeFunction<InVoidOutJsonNative>>('HiveListDevices')
+        .asFunction<InVoidOutJsonDart>();
+    final GoRegisterDart signupCallback = nativeLib
+        .lookup<NativeFunction<GoRegisterNative>>('NewDeviceStartListener')
+        .asFunction();
+    final newDevicePutInputPointer = nativeLib
+        .lookup<NativeFunction<InBoolOutVoidNative>>('NewDevicePutInput')
+        .asFunction<InBoolOutVoidDart>();
+    final newDeviceStopListener = nativeLib
+        .lookup<NativeFunction<InVoidOutVoidNative>>('NewDeviceStopListener')
+        .asFunction<InVoidOutVoidDart>();
+    final hiveUpdateDeviceSettings = nativeLib
+        .lookup<NativeFunction<InJsonOutErrorNative>>('HiveUpdateDeviceSettings')
+        .asFunction<InJsonOutErrorDart>();
+    final hiveStopPointer = nativeLib
+        .lookup<NativeFunction<InVoidOutJsonNative>>('HiveStop')
+        .asFunction<InVoidOutJsonDart>();
+    return BridgeService._(
+      nativeLib,
+      getHiveStatusPointer,
+      hiveStartPointer,
+      getHiveListDevices,
+      signupCallback,
+      newDevicePutInputPointer,
+      newDeviceStopListener,
+      hiveUpdateDeviceSettings,
+      hiveStopPointer,
+    );
+  }
+
+  BridgeService._(
+      this._nativeLib,
+      this._getHiveStatusPointer,
+      this._hiveStartPointer,
+      this._getHiveListDevices,
+      this._signupCallback,
+      this._newDevicePutInputPointer,
+      this._newDeviceStopListener,
+      this._hiveUpdateDeviceSettings,
+      this._hiveStopPointer,
+      );
+
+  Future<String?> hiveEnsureStarted() async {
+    final status = hiveGetStatus();
+    if (status.active) {
+      return null;
+    }
+
+    final contentPath = (await _settingsService.getSettings()).contentPath;
+    if (contentPath == null) {
+      return "Content path not set";
+    }
+
+    final appDocumentsDir = (await getApplicationSupportDirectory()).path;
+    if (appDocumentsDir.isEmpty) {
+      return "Internal path is empty";
+    }
+
+    return _hiveStart(HiveStartIn(
+      workingPath: appDocumentsDir,
+      contentPath: contentPath,
+      listenInterface: '0.0.0.0',
+      listenPort: 13817,
+    ));
+  }
+
+  GetHiveStatusOut hiveGetStatus() {
+    final resultPtr = _getHiveStatusPointer();
+    final result = resultPtr.toDartString();
+    return deserialize<GetHiveStatusOut>(result, GetHiveStatusOut.fromJson);
+  }
+
+  void newDeviceStartListener(void Function(String) cb) {
+    final callbackPointer = NativeCallable<NativeFn>.listener((Pointer<Utf8> value) {
+      cb.call(value.toDartString());
+    });
+    _signupCallback(callbackPointer.nativeFunction);
+  }
+
+  void newDevicePutInput(bool approveResult) {
+    _newDevicePutInputPointer(approveResult);
+  }
+
+  void newDeviceStopListener() {
+    _newDeviceStopListener();
+  }
+
+  String? hiveStop() {
+    final resultPtr = _hiveStopPointer();
+    return resultPtr == nullptr ? null : resultPtr.toDartString();
+  }
+
+  HiveListDevicesOut hiveListDevices() {
+    final resultPtr = _getHiveListDevices();
+    final result = resultPtr.toDartString();
+    return deserialize<HiveListDevicesOut>(result, HiveListDevicesOut.fromJson);
+  }
+
+  String? hiveUpdateDeviceSettings(HiveUpdateDeviceSettingsIn dto) {
+    final dtoJson = serialize(dto, dto.toJson);
+    final resultPtr = _hiveUpdateDeviceSettings(dtoJson.toNativeUtf8());
+    return resultPtr == nullptr ? null : resultPtr.toDartString();
+  }
+
+  String? _hiveStart(HiveStartIn dto) {
+    final dtoJson = serialize(dto, dto.toJson);
+    final resultPtr = _hiveStartPointer(dtoJson.toNativeUtf8());
+    return resultPtr == nullptr ? null : resultPtr.toDartString();
+  }
+}

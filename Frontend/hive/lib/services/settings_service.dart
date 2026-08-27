@@ -1,0 +1,54 @@
+import 'package:bit_hive/models/settings_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:disks_desktop/disks_desktop.dart';
+import 'package:disk_space_2/disk_space_2.dart';
+import 'package:path/path.dart' as p;
+
+class SettingsService {
+  late final SharedPreferences _prefs;
+
+  static Future<SettingsService> init() async {
+    final prefs = await SharedPreferences.getInstance();
+    return SettingsService._(prefs);
+  }
+
+  SettingsService._(this._prefs);
+
+  Future<SettingsModel> getSettings() async {
+    final contentPath = _prefs.getString('contentPath');
+
+    return SettingsModel(
+      contentPath: contentPath,
+    );
+  }
+
+  Future<void> setSettings(SettingsModel model) async {
+    if (model.contentPath != null) {
+      await _prefs.setString('contentPath', model.contentPath!);
+    }
+  }
+
+  Future<String> getDefaultHiveFolder() async {
+    final repository = DisksRepository();
+    final disks = await repository.query;
+
+    if (disks.isEmpty) {
+      return "";
+    }
+
+    var maxSize = 0.0;
+    var maxMountPoint = "";
+
+    for (var disk in disks) {
+      for (var point in disk.mountpoints) {
+        var freeSpace = await DiskSpace.getFreeDiskSpaceForPath(point.path);
+        if (freeSpace! > maxSize) {
+          maxSize = freeSpace;
+          maxMountPoint = point.path;
+        }
+      }
+    }
+
+    return p.join(maxMountPoint, "BitHive");
+  }
+}

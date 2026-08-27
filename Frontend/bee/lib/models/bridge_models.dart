@@ -1,0 +1,215 @@
+import 'dart:convert';
+
+class GeneralStatusOut {
+  final bool active;
+
+  GeneralStatusOut({required this.active});
+
+  factory GeneralStatusOut.fromJson(Map<String, dynamic> json) {
+    return GeneralStatusOut(active: json['active'] as bool);
+  }
+}
+
+class BeeStartIn {
+  final String workingPath;
+  final int listenPort;
+
+  BeeStartIn({required this.workingPath, required this.listenPort});
+
+  Map<String, dynamic> toJson() => {
+    'workingPath': workingPath,
+    'listenPort': listenPort,
+  };
+}
+
+class HiveUpdateDeviceSettingsIn {
+  final int id;
+  final BackupSettings settings;
+
+  HiveUpdateDeviceSettingsIn({required this.id, required this.settings});
+
+  Map<String, dynamic> toJson() => {
+    'deviceId': id,
+    'settings': settings.toJson(),
+  };
+}
+
+class BackupPath {
+  final String dir;
+  final String type;
+  final String value;
+
+  BackupPath({required this.dir, required this.type, required this.value});
+
+  Map<String, dynamic> toJson() => {'dir': dir, 'type': type, 'value': value};
+
+  factory BackupPath.fromJson(Map<String, dynamic> json) {
+    return BackupPath(
+      dir: json['Dir'] as String,
+      type: json['Type'] as String,
+      value: json['Value'] as String,
+    );
+  }
+}
+
+class BackupSettings {
+  final String rootFolder;
+  final int backupPeriod;
+  final List<BackupPath> backupPaths;
+
+  BackupSettings({
+    required this.rootFolder,
+    required this.backupPeriod,
+    required this.backupPaths,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'rootFolder': rootFolder,
+    'backupPeriod': backupPeriod,
+    'backupPaths': backupPaths.map((p) => p.toJson()).toList(),
+  };
+
+  factory BackupSettings.fromJson(Map<String, dynamic> json) {
+    return BackupSettings(
+      rootFolder: json['RootFolder'] as String,
+      backupPeriod: json['BackupPeriod'] as int,
+      backupPaths: (json['BackupPaths'] as List<dynamic>)
+          .map((e) => BackupPath.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class ErrorOut {
+  final String? error;
+
+  ErrorOut({this.error});
+
+  Map<String, dynamic> toJson() => {'error': error};
+
+  factory ErrorOut.fromJson(Map<String, dynamic> json) {
+    return ErrorOut(error: json['error'] as String?);
+  }
+}
+
+class BackupSettingsRuleOut {
+  final String dir;
+  final String type;
+  final String value;
+
+  BackupSettingsRuleOut({
+    required this.dir,
+    required this.type,
+    required this.value,
+  });
+
+  Map<String, dynamic> toJson() => {'dir': dir, 'type': type, 'value': value};
+
+  factory BackupSettingsRuleOut.fromJson(Map<String, dynamic> json) {
+    return BackupSettingsRuleOut(
+      dir: json['dir'] as String,
+      type: json['type'] as String,
+      value: json['value'] as String,
+    );
+  }
+}
+
+class GetBackupProfileOut {
+  final String rootFolder;
+  final int backupPeriod;
+  final List<BackupSettingsRuleOut> backupPaths;
+  final ErrorOut? error;
+
+  GetBackupProfileOut({
+    required this.rootFolder,
+    required this.backupPeriod,
+    required this.backupPaths,
+    this.error,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'rootFolder': rootFolder,
+    'backupPeriod': backupPeriod,
+    'backupPaths': backupPaths.map((p) => p.toJson()).toList(),
+    'error': error?.toJson(),
+  };
+
+  factory GetBackupProfileOut.fromJson(Map<String, dynamic> json) {
+    return GetBackupProfileOut(
+      rootFolder: json['rootFolder'] as String,
+      backupPeriod: json['backupPeriod'] as int,
+      backupPaths: (json['backupPaths'] as List<dynamic>)
+          .map((e) => BackupSettingsRuleOut.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      error: json['error'] != null
+          ? ErrorOut.fromJson(json['error'] as Map<String, dynamic>)
+          : null,
+    );
+  }
+}
+
+class SyncTreeIn {
+  final int deadlineSeconds;
+
+  SyncTreeIn({required this.deadlineSeconds});
+
+  Map<String, dynamic> toJson() => {'deadlineSeconds': deadlineSeconds};
+}
+
+class SyncTreeFileOut {
+  final int size;
+  final String type;
+  final String value;
+
+  SyncTreeFileOut({
+    required this.size,
+    required this.type,
+    required this.value,
+  });
+
+  factory SyncTreeFileOut.fromJson(Map<String, dynamic> json) {
+    return SyncTreeFileOut(
+      size: json['size'] as int,
+      type: json['type'] as String,
+      value: json['value'] as String,
+    );
+  }
+}
+
+class SyncTreeOut {
+  final List<SyncTreeFileOut>? files;
+  final int filesLeft;
+  final ErrorOut? error;
+
+  SyncTreeOut({
+    this.files,
+    required this.filesLeft,
+    this.error,
+  });
+
+  int getTotalSize() {
+    if (files == null) {
+      return 0;
+    }
+
+    int result = 0;
+    for (var file in files!) {
+      result += file.size;
+    }
+    return result;
+  }
+
+  factory SyncTreeOut.fromJson(Map<String, dynamic> json) {
+    return SyncTreeOut(
+      files: json['files'] != null
+          ? (json['files'] as List<dynamic>)
+                .map((e) => SyncTreeFileOut.fromJson(e as Map<String, dynamic>))
+                .toList()
+          : null,
+      filesLeft: json['filesLeft'] as int,
+      error: json['error'] != null
+          ? ErrorOut.fromJson(json['error'] as Map<String, dynamic>)
+          : null,
+    );
+  }
+}

@@ -10,6 +10,8 @@
 
 # Test binary, built with `go test -c`
 *.test
+testing/
+Assets/
 
 # Code coverage profiles and other test artifacts
 *.out
@@ -23,6 +25,7 @@ profile.cov
 # Go workspace file
 go.work
 go.work.sum
+vendor/
 
 # env file
 .env

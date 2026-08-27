@@ -1,0 +1,7 @@
+abstract class HomePresentationEvent {}
+
+class HomeToastPresentationEvent extends HomePresentationEvent {
+  final String message;
+
+  HomeToastPresentationEvent({required this.message});
+}

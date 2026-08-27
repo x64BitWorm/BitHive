@@ -1,0 +1,78 @@
+package bee_manager
+
+import (
+	"fmt"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"unilib/models/common_dto"
+	"unilib/models/messages"
+	"unilib/services"
+)
+
+func (bm *BeeManager) FlowGetGetDiffTree(profile *common_dto.DeviceBackupSettings) (*common_dto.OutboxFiles, error) {
+	cw, err := bm.createAuthClient("GetDiffTree")
+	if err != nil {
+		return nil, fmt.Errorf("cannot init client: %w", err)
+	}
+	defer cw.Close()
+
+	beePaths := make([]string, 0)
+	for _, path := range profile.BackupPaths {
+		beePath := path.GetAbsolutePath()
+		if beePath == nil {
+			continue
+		}
+		beePaths = append(beePaths, *beePath)
+	}
+	tree, err := bm.fileTreeManager.GetFromPaths(beePaths)
+	if err != nil {
+		return nil, fmt.Errorf("cannot obtain tree: %w", err)
+	}
+
+	err = cw.Write(10, &messages.FileTreeMsg{
+		Tree: tree,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("cannot send file tree: %w", err)
+	}
+
+	msg, err := cw.Read(10, messages.MsgTypeFileTree)
+	if err != nil {
+		return nil, fmt.Errorf("cannot read message: %w", err)
+	}
+	var msgData services.FileTree
+	switch m := msg.(type) {
+	case *messages.FileTreeMsg:
+		msgData = m.Tree
+	default:
+		return nil, fmt.Errorf("wrong answer payload")
+	}
+
+	result := common_dto.OutboxFiles{
+		Files: make([]common_dto.UnifiedFile, 0, len(msgData)),
+	}
+	for path := range msgData {
+		parts := strings.Split(path, ":")
+		if len(parts) != 2 {
+			continue
+		}
+		typeIdx, err := strconv.Atoi(parts[0])
+		if err != nil || typeIdx >= len(profile.BackupPaths) {
+			continue
+		}
+		fType := profile.BackupPaths[typeIdx].Type
+		var fValue string
+		if fType == common_dto.FileTypePath {
+			fValue = filepath.Join(profile.BackupPaths[typeIdx].Value, parts[1])
+		} else {
+			fValue = parts[1]
+		}
+		result.Files = append(result.Files, common_dto.UnifiedFile{
+			Type:  fType,
+			Value: fValue,
+		})
+	}
+
+	return &result, nil
+}

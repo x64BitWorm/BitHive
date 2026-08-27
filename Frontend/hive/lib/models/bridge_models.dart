@@ -1,0 +1,146 @@
+import 'dart:convert';
+
+class GetHiveStatusOut {
+  final bool active;
+
+  GetHiveStatusOut({required this.active});
+
+  factory GetHiveStatusOut.fromJson(Map<String, dynamic> json) {
+    return GetHiveStatusOut(
+      active: json['active'] as bool,
+    );
+  }
+}
+
+class HiveStartIn {
+  final String workingPath;
+  final String contentPath;
+  final String listenInterface;
+  final int listenPort;
+
+  HiveStartIn({required this.workingPath, required this.contentPath, required this.listenInterface, required this.listenPort});
+
+  Map<String, dynamic> toJson() => {
+    'workingPath': workingPath,
+    'contentPath': contentPath,
+    'listenInterface': listenInterface,
+    'listenPort': listenPort,
+  };
+}
+
+
+class HiveListDevicesOut {
+  final List<HiveDevice> devices;
+
+  HiveListDevicesOut({required this.devices});
+
+  factory HiveListDevicesOut.fromJson(Map<String, dynamic> json) {
+    return HiveListDevicesOut(
+      devices: (json['devices'] as List<dynamic>)
+          .map((deviceJson) => HiveDevice.fromJson(deviceJson as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class HiveUpdateDeviceSettingsIn {
+  final int id;
+  final BackupSettings settings;
+
+  HiveUpdateDeviceSettingsIn({required this.id, required this.settings});
+
+  Map<String, dynamic> toJson() => {
+    'deviceId': id,
+    'settings': settings.toJson(),
+  };
+}
+
+class HiveDevice {
+  final int id;
+  final String name;
+  final DateTime? lastUploadedAt;
+  final DateTime createdAt;
+  final String? backupSettings;
+
+  HiveDevice({
+    required this.id,
+    required this.name,
+    this.lastUploadedAt,
+    required this.createdAt,
+    this.backupSettings,
+  });
+
+  factory HiveDevice.fromJson(Map<String, dynamic> json) {
+    return HiveDevice(
+      id: json['ID'] as int,
+      name: json['Name'] as String,
+      lastUploadedAt: json['LastUploadedAt'] == null ? null : DateTime.parse(json['LastUploadedAt'] as String),
+      createdAt: DateTime.parse(json['CreatedAt'] as String),
+      backupSettings: json['BackupSettings'] as String?,
+    );
+  }
+
+  BackupSettings? get parsedBackupSettings {
+    if (backupSettings == null || backupSettings!.isEmpty) return null;
+    try {
+      final map = jsonDecode(backupSettings!) as Map<String, dynamic>;
+      return BackupSettings.fromJson(map);
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+class BackupPath {
+  final String dir;
+  final String type;
+  final String value;
+
+  BackupPath({
+    required this.dir,
+    required this.type,
+    required this.value,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'dir': dir,
+    'type': type,
+    'value': value,
+  };
+
+  factory BackupPath.fromJson(Map<String, dynamic> json) {
+    return BackupPath(
+      dir: json['Dir'] as String,
+      type: json['Type'] as String,
+      value: json['Value'] as String,
+    );
+  }
+}
+
+class BackupSettings {
+  final String rootFolder;
+  final int backupPeriod;
+  final List<BackupPath> backupPaths;
+
+  BackupSettings({
+    required this.rootFolder,
+    required this.backupPeriod,
+    required this.backupPaths,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'rootFolder': rootFolder,
+    'backupPeriod': backupPeriod,
+    'backupPaths': backupPaths.map((p) => p.toJson()).toList(),
+  };
+
+  factory BackupSettings.fromJson(Map<String, dynamic> json) {
+    return BackupSettings(
+      rootFolder: json['RootFolder'] as String,
+      backupPeriod: json['BackupPeriod'] as int,
+      backupPaths: (json['BackupPaths'] as List<dynamic>)
+          .map((e) => BackupPath.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}

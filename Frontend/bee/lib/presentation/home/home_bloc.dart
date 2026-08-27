@@ -1,0 +1,86 @@
+import 'package:bit_hive/models/bridge_models.dart';
+import 'package:bit_hive/services/worker_service.dart';
+import 'package:bloc_presentation/bloc_presentation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:path/path.dart';
+
+import '../../main.dart';
+import '../../models/dashboard_item.dart';
+import '../../services/bridge_service.dart';
+import '../../services/settings_service.dart';
+import '../../utils/date.dart';
+import '../../utils/files.dart';
+import 'home_event.dart';
+import 'home_presentation_event.dart';
+import 'home_state.dart';
+
+class HomeBloc extends Bloc<HomeEvent, HomeState>
+    with BlocPresentationMixin<HomeState, HomePresentationEvent>{
+  final BridgeService bridgeService = getIt<BridgeService>();
+  final WorkerService workerService = getIt<WorkerService>();
+  final SettingsService settingsService = getIt<SettingsService>();
+
+  HomeBloc() : super(HomeInitState()) {
+    on<HomeInitEvent>((event, emit) async {
+      var isHostDetected = (await bridgeService.beeIsHostDetected()).active;
+      if (isHostDetected) {
+        final profile = await bridgeService.beeFlowGetBackupProfile();
+        if (profile.error?.error == null) {
+          await workerService.setSyncPeriod(profile.backupPeriod ~/ dayInNanos);
+        }
+      }
+
+      final backupProfile = await settingsService.getLastBackupProfile();
+      final syncStatus = await settingsService.getSyncStatus();
+
+      var locations = "-";
+      var everyStr = "-";
+      if (backupProfile != null) {
+        locations = backupProfile.backupPaths.map((x) => x.dir).join(", ");
+        everyStr = intDurationToHumanReadable(backupProfile.backupPeriod);
+      }
+
+      emit(
+        HomeSetItemsState(
+          items: [
+            DashboardItem(
+              title: 'Sync',
+              info: 'Every $everyStr\n${_formatDate(syncStatus.lastSyncDate)}',
+              icon: Icons.wifi,
+              color: Colors.cyan,
+            ),
+            DashboardItem(
+              title: 'Backed up',
+              info: '${syncStatus.totalBackupFiles} files\n${bytesToHumanReadableSize(syncStatus.totalBackupBytes)}',
+              icon: Icons.backup,
+              color: Colors.cyan,
+            ),
+            DashboardItem(
+              title: 'Locations',
+              info: locations,
+              icon: Icons.folder,
+              color: Colors.cyan,
+            ),
+          ],
+          isHostDetected: isHostDetected,
+        ),
+      );
+    });
+
+    on<HomeOpenFilesEvent>((event, emit) async {
+      emitPresentation(HomeToastPresentationEvent(message: 'Coming soon!'));
+    });
+  }
+
+  String _formatDate(DateTime? date) {
+    if (date == null) return '-';
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${date.day} ${months[date.month - 1]}, '
+        '${date.hour.toString().padLeft(2, '0')}:'
+        '${date.minute.toString().padLeft(2, '0')}';
+  }
+}
