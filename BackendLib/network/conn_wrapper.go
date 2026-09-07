@@ -49,7 +49,7 @@ func (cw *ConnWrapper) Write(timeout int, msg messages.Message) error {
 func (cw *ConnWrapper) Read(timeout int, types ...messages.MsgType) (messages.Message, error) {
 	prefix := make([]byte, 4)
 	(*cw.Conn).SetReadDeadline(time.Now().Add(time.Second * time.Duration(timeout)))
-	_, err := (*cw.Conn).Read(prefix)
+	_, err := io.ReadFull(*cw.Conn, prefix)
 	if err != nil {
 		return nil, fmt.Errorf("cannot read message header: %w", err)
 	}

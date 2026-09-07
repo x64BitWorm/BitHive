@@ -9,6 +9,7 @@ import (
 	"os"
 	"sync"
 	"time"
+	"unilib/models/bridge"
 	"unilib/models/common_dto"
 	"unilib/models/messages"
 	"unilib/network"
@@ -20,7 +21,7 @@ const (
 	flowUploadFilesConcurrency = 3
 )
 
-func (bm *BeeManager) FlowUploadFiles(ctx context.Context, files []common_dto.UnifiedFile) ([]common_dto.UnifiedFileInfo, error) {
+func (bm *BeeManager) FlowUploadFiles(ctx context.Context, files []common_dto.UnifiedFile, onMessage func(message bridge.SyncStatusMessage)) ([]common_dto.UnifiedFileInfo, error) {
 	taskChan := make(chan common_dto.UnifiedFile, flowUploadFilesConcurrency)
 	go func() {
 		for _, file := range files {
@@ -71,6 +72,12 @@ func (bm *BeeManager) FlowUploadFiles(ctx context.Context, files []common_dto.Un
 
 				resultMtx.Lock()
 				result = append(result, *uploadedFile)
+				if onMessage != nil {
+					onMessage(bridge.SyncStatusMessage{
+						Files:      len(result),
+						FilesTotal: len(files),
+					})
+				}
 				resultMtx.Unlock()
 			}
 

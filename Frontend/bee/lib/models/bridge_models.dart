@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ffi';
 
 class GeneralStatusOut {
   final bool active;
@@ -156,6 +157,44 @@ class SyncTreeIn {
   Map<String, dynamic> toJson() => {'deadlineSeconds': deadlineSeconds};
 }
 
+class SyncProcessingStateOut {
+  final SyncStatusMessage? progress;
+  final SyncTreeOut? result;
+
+  SyncProcessingStateOut({
+    required this.progress,
+    required this.result,
+  });
+
+  factory SyncProcessingStateOut.fromJson(Map<String, dynamic> json) {
+    return SyncProcessingStateOut(
+      progress: json['progress'] != null
+          ? SyncStatusMessage.fromJson(json['progress'] as Map<String, dynamic>)
+          : null,
+      result: json['result'] != null
+          ? SyncTreeOut.fromJson(json['result'] as Map<String, dynamic>)
+          : null,
+    );
+  }
+}
+
+class SyncStatusMessage {
+  final int files;
+  final int filesTotal;
+
+  SyncStatusMessage({
+    required this.files,
+    required this.filesTotal,
+  });
+
+  factory SyncStatusMessage.fromJson(Map<String, dynamic> json) {
+    return SyncStatusMessage(
+      files: json['files'] as int,
+      filesTotal: json['filesTotal'] as int,
+    );
+  }
+}
+
 class SyncTreeFileOut {
   final int size;
   final String type;
@@ -178,12 +217,12 @@ class SyncTreeFileOut {
 
 class SyncTreeOut {
   final List<SyncTreeFileOut>? files;
-  final int filesLeft;
+  final int? filesLeft;
   final ErrorOut? error;
 
   SyncTreeOut({
     this.files,
-    required this.filesLeft,
+    this.filesLeft,
     this.error,
   });
 
@@ -206,7 +245,9 @@ class SyncTreeOut {
                 .map((e) => SyncTreeFileOut.fromJson(e as Map<String, dynamic>))
                 .toList()
           : null,
-      filesLeft: json['filesLeft'] as int,
+      filesLeft: json['filesLeft'] != null
+          ? json['filesLeft'] as int
+          : null,
       error: json['error'] != null
           ? ErrorOut.fromJson(json['error'] as Map<String, dynamic>)
           : null,

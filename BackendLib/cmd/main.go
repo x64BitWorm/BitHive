@@ -11,8 +11,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sync"
 	"time"
 	"unilib/models"
+	bee_manager_models "unilib/models/bee_manager"
 	"unilib/models/bridge"
 	"unilib/models/common_dto"
 	"unilib/network"
@@ -28,6 +30,8 @@ var (
 	hive      *hive_manager.HiveManager
 	bee       *bee_manager.BeeManager
 	signupMgr *services.SignupManager
+
+	syncState *bee_manager_models.SyncProcessingState
 )
 
 // HIVE
@@ -199,6 +203,8 @@ func BeeStart(in *C.char) *C.char {
 		return C.CString(fmt.Errorf("bee init: %w", err).Error())
 	}
 
+	syncState = &bee_manager_models.SyncProcessingState{}
+	syncState.Cond = sync.NewCond(&syncState.Mu)
 	return nil
 }
 
@@ -323,65 +329,120 @@ BeeGetBackupProfileExit:
 	return C.CString(string(jsonData))
 }
 
-//export BeeFlowSyncTree
-func BeeFlowSyncTree(in *C.char) *C.char {
+//export BeeFlowSyncStart
+func BeeFlowSyncStart(in *C.char) *C.char {
 	var dto bridge.SyncTreeIn
-	var result bridge.SyncTreeOut
 	var profile *common_dto.DeviceBackupSettings
 	var outboxFiles *common_dto.OutboxFiles
 	var uploadedFiles []common_dto.UnifiedFileInfo
 	var ctx context.Context
-	var cancel context.CancelFunc
 	var err error
 
+	syncState.Mu.Lock()
+	if syncState.InProgress {
+		syncState.Mu.Unlock()
+		return C.CString("already started")
+	}
+	syncState.InProgress = true
+	syncState.Mu.Unlock()
+
+	notifyFunc := func(message bridge.SyncStatusMessage) {
+		syncState.OutState.Progress.Files = message.Files
+		syncState.OutState.Progress.FilesTotal = message.FilesTotal
+	}
+
 	if bee == nil {
-		result.Error = utils.Ptr("not running")
-		goto BeeSyncTreeExit
+		return C.CString("not running")
 	}
 
 	err = json.Unmarshal([]byte(C.GoString(in)), &dto)
 	if err != nil {
-		result.Error = utils.Ptr(fmt.Errorf("unmarshall: %w", err).Error())
-		goto BeeSyncTreeExit
+		return C.CString(fmt.Errorf("unmarshall: %w", err).Error())
 	}
 
 	profile, err = bee.FlowGetBackupProfile()
 	if err != nil {
-		result.Error = utils.Ptr(fmt.Errorf("unable to retrieve backup profile: %w", err).Error())
-		goto BeeSyncTreeExit
+		return C.CString(fmt.Errorf("unable to retrieve backup profile: %w", err).Error())
 	}
 
 	outboxFiles, err = bee.FlowGetGetDiffTree(profile)
 	if err != nil {
-		result.Error = utils.Ptr(fmt.Errorf("unable to retrieve diff tree: %w", err).Error())
-		goto BeeSyncTreeExit
+		return C.CString(fmt.Errorf("unable to retrieve diff tree: %w", err).Error())
 	}
 
-	ctx, cancel = context.WithDeadline(context.Background(), time.Now().Add(time.Duration(dto.DeadlineSeconds)*time.Second))
-	uploadedFiles, err = bee.FlowUploadFiles(ctx, outboxFiles.Files)
-	if err != nil {
-		result.Error = utils.Ptr(fmt.Errorf("error while uploading files: %w", err).Error())
-	}
-	if uploadedFiles != nil {
-		result.FilesLeft = max(0, len(outboxFiles.Files)-len(uploadedFiles))
-		result.Files = make([]bridge.SyncTreeFileOut, len(uploadedFiles))
-		for i, file := range uploadedFiles {
-			result.Files[i] = bridge.SyncTreeFileOut{
-				Size:  file.Size,
-				Type:  file.Type,
-				Value: file.Value,
+	ctx, syncState.SyncFlowCancel = context.WithDeadline(context.Background(), time.Now().Add(time.Duration(dto.DeadlineSeconds)*time.Second))
+	syncState.OutState.Progress = &bridge.SyncStatusMessage{}
+	syncState.OutState.Result = &bridge.SyncTreeOut{}
+	go func() {
+		uploadedFiles, err = bee.FlowUploadFiles(ctx, outboxFiles.Files, notifyFunc)
+		if err != nil {
+			syncState.OutState.Result.ErrorOut = bridge.ErrorOut{
+				Error: utils.Ptr(fmt.Errorf("error while uploading files: %w", err).Error()),
 			}
 		}
-	}
-	cancel()
+		if uploadedFiles != nil {
+			syncState.OutState.Result.FilesLeft = max(0, len(outboxFiles.Files)-len(uploadedFiles))
+			syncState.OutState.Result.Files = make([]bridge.SyncTreeFileOut, len(uploadedFiles))
+			for i, file := range uploadedFiles {
+				syncState.OutState.Result.Files[i] = bridge.SyncTreeFileOut{
+					Size:  file.Size,
+					Type:  file.Type,
+					Value: file.Value,
+				}
+			}
+		}
+		syncState.Mu.Lock()
+		syncState.SyncFlowCancel()
+		syncState.SyncFlowCancel = nil
+		syncState.InProgress = false
+		syncState.Cond.Broadcast()
+		syncState.Mu.Unlock()
+	}()
 
-BeeSyncTreeExit:
+	return nil
+}
+
+//export BeeFlowSyncStatus
+func BeeFlowSyncStatus() *C.char {
+	var result bee_manager_models.SyncProcessingStateOut
+	syncState.Mu.Lock()
+	if syncState.InProgress {
+		result.Progress = syncState.OutState.Progress
+	} else {
+		result.Result = syncState.OutState.Result
+	}
+	syncState.Mu.Unlock()
+
 	jsonData, err := json.Marshal(result)
 	if err != nil {
 		return nil
 	}
 
 	return C.CString(string(jsonData))
+}
+
+//export BeeFlowSyncWait
+func BeeFlowSyncWait() *C.char {
+	syncState.Mu.Lock()
+	for syncState.InProgress {
+		syncState.Cond.Wait()
+	}
+	syncState.Mu.Unlock()
+
+	return nil
+}
+
+//export BeeFlowSyncCancel
+func BeeFlowSyncCancel() *C.char {
+	syncState.Mu.Lock()
+	if !syncState.InProgress {
+		syncState.Mu.Unlock()
+		return C.CString("already stopped")
+	}
+	syncState.Mu.Unlock()
+
+	syncState.SyncFlowCancel()
+	return nil
 }
 
 // CONSOLE

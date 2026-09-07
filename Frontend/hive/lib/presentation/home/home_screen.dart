@@ -8,7 +8,6 @@ import '../device_settings/device_settings_screen.dart';
 import '../error/error_screen.dart';
 
 import '../../widgets/appbar_widget.dart';
-import '../create_hive/create_hive_event.dart';
 import 'home_bloc.dart';
 import 'home_event.dart';
 import 'home_state.dart';

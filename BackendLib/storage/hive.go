@@ -200,6 +200,12 @@ func (hs *HiveStorage) AddDevice(token string, name string) (int, error) {
 		panic("Cannot load cache: " + err.Error())
 	}
 
+	hs.SaveDeviceBackupSettings(int(id), &common_dto.DeviceBackupSettings{
+		RootFolder:   name,
+		BackupPeriod: 7 * 24 * time.Hour,
+		BackupPaths:  []common_dto.BackupSettingsRule{},
+	})
+
 	return int(id), nil
 }
 

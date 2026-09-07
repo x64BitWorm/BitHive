@@ -52,6 +52,7 @@ dependencies:
   path_provider: ^2.1.2
   launch_at_startup: ^0.5.1
 
+  path: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

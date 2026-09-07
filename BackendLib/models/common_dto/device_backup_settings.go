@@ -15,7 +15,6 @@ func (bsr *BackupSettingsRule) ToHivePath(fileValue string) string {
 	if bsr.Type == "path" {
 		return filepath.Join(bsr.Dir, fileValue[len(bsr.Value):])
 	} else {
-		// TODO check
 		return filepath.Join(bsr.Dir, fileValue)
 	}
 }

@@ -16,12 +16,14 @@ typedef InJsonOutJsonNative = Pointer<Utf8> Function(Pointer<Utf8>);
 typedef InVoidOutJsonNative = Pointer<Utf8> Function();
 typedef InBoolOutVoidNative = Void Function(Bool);
 typedef InVoidOutVoidNative = Void Function();
+typedef InJsonFnOutJsonNative = Pointer<Utf8> Function(Pointer<Utf8>, Pointer<NativeFunction<NativeFn>>);
 
 typedef InJsonOutErrorDart = Pointer<Utf8> Function(Pointer<Utf8>);
 typedef InJsonOutJsonDart = Pointer<Utf8> Function(Pointer<Utf8>);
 typedef InVoidOutJsonDart = Pointer<Utf8> Function();
 typedef InBoolOutVoidDart = void Function(bool);
 typedef InVoidOutVoidDart = void Function();
+typedef InJsonFnOutJsonDart = Pointer<Utf8> Function(Pointer<Utf8>, Pointer<NativeFunction<NativeFn>>);
 
 typedef NativeFn = Void Function(Pointer<Utf8>);
 typedef GoRegisterNative = Void Function(Pointer<NativeFunction<NativeFn>>);
@@ -36,12 +38,10 @@ class BridgeService {
   final InVoidOutJsonDart _stopPointer;
   final InVoidOutJsonDart _isStartedPointer;
   final InVoidOutJsonDart _isHiveAddedPointer;
-  final InVoidOutJsonDart _isHostDetectedPointer;
   final GoRegisterDart _connectStartListenerPointer;
   final InBoolOutVoidDart _connectPutInputPointer;
   final InVoidOutJsonDart _flowSignupPointer;
   final InVoidOutJsonDart _flowGetBackupProfilePointer;
-  final InJsonOutJsonDart _flowSyncTreePointer;
 
   static Future<BridgeService> init() async {
     final nativeLib = DynamicLibrary.open("bithive.so");
@@ -58,9 +58,6 @@ class BridgeService {
     final isHiveAddedPointer = nativeLib
         .lookup<NativeFunction<InVoidOutJsonNative>>('BeeIsHiveAdded')
         .asFunction<InVoidOutJsonDart>();
-    final isHostDetectedPointer = nativeLib
-        .lookup<NativeFunction<InVoidOutJsonNative>>('BeeIsHostDetected')
-        .asFunction<InVoidOutJsonDart>();
     final GoRegisterDart connectStartListenerPointer = nativeLib
         .lookup<NativeFunction<GoRegisterNative>>('BeeConnectStartListener')
         .asFunction();
@@ -73,9 +70,6 @@ class BridgeService {
     final flowGetBackupProfilePointer = nativeLib
         .lookup<NativeFunction<InVoidOutJsonNative>>('BeeFlowGetBackupProfile')
         .asFunction<InVoidOutJsonDart>();
-    final flowSyncTreePointer = nativeLib
-        .lookup<NativeFunction<InJsonOutJsonNative>>('BeeFlowSyncTree')
-        .asFunction<InJsonOutJsonDart>();
 
     return BridgeService._(
       nativeLib,
@@ -83,12 +77,10 @@ class BridgeService {
       stopPointer,
       isStartedPointer,
       isHiveAddedPointer,
-      isHostDetectedPointer,
       connectStartListenerPointer,
       connectPutInputPointer,
       flowSignupPointer,
       flowGetBackupProfilePointer,
-      flowSyncTreePointer,
     );
   }
 
@@ -98,12 +90,10 @@ class BridgeService {
       this._stopPointer,
       this._isStartedPointer,
       this._isHiveAddedPointer,
-      this._isHostDetectedPointer,
       this._connectStartListenerPointer,
       this._connectPutInputPointer,
       this._flowSignupPointer,
       this._flowGetBackupProfilePointer,
-      this._flowSyncTreePointer,
       );
 
   Future<String?> beeEnsureStarted() async {
@@ -176,25 +166,50 @@ class BridgeService {
     return result;
   }
 
-  Future<SyncTreeOut> beeFlowSyncTree(SyncTreeIn dto) async {
+  Future<String?> beeFlowSyncStart(SyncTreeIn dto) async {
     final dtoJson = serialize(dto, dto.toJson);
-    final resultFtr = await Isolate.run(() {
+    final resultPtr = await Isolate.run(() {
       final nativeLib = DynamicLibrary.open("bithive.so");
       final flowSyncTreePointer = nativeLib
-          .lookup<NativeFunction<InJsonOutJsonNative>>('BeeFlowSyncTree')
-          .asFunction<InJsonOutJsonDart>();
-      final resultPtr = flowSyncTreePointer(dtoJson.toNativeUtf8());
+          .lookup<NativeFunction<InJsonOutErrorNative>>('BeeFlowSyncStart')
+          .asFunction<InJsonOutErrorDart>();
+      return flowSyncTreePointer(dtoJson.toNativeUtf8());
+    });
+    return resultPtr == nullptr ? null : resultPtr.toDartString();
+  }
+
+  Future<SyncProcessingStateOut> beeFlowSyncStatus() async {
+    final result = await Isolate.run(() {
+      final nativeLib = DynamicLibrary.open("bithive.so");
+      final flowSyncStatusPointer = nativeLib
+          .lookup<NativeFunction<InVoidOutJsonNative>>('BeeFlowSyncStatus')
+          .asFunction<InVoidOutJsonDart>();
+      final resultPtr = flowSyncStatusPointer();
       return resultPtr.toDartString();
     });
-    final result = deserialize<SyncTreeOut>(resultFtr, SyncTreeOut.fromJson);
-    if (result.files != null) {
-      var addedSize = 0;
-      for (var file in result.files!) {
-        addedSize += file.size;
-      }
-      await _settingsService.updateSyncStatus(result.files!.length, addedSize);
-    }
-    return result;
+    return deserialize<SyncProcessingStateOut>(result, SyncProcessingStateOut.fromJson);
+  }
+
+  Future<String?> beeFlowSyncWait() async {
+    return await Isolate.run(() {
+      final nativeLib = DynamicLibrary.open("bithive.so");
+      final flowSyncWaitPointer = nativeLib
+          .lookup<NativeFunction<InVoidOutJsonNative>>('BeeFlowSyncWait')
+          .asFunction<InVoidOutJsonDart>();
+      final resultPtr = flowSyncWaitPointer();
+      return resultPtr == nullptr ? null : resultPtr.toDartString();
+    });
+  }
+
+  Future<String?> beeFlowSyncCancel() async {
+    return await Isolate.run(() {
+      final nativeLib = DynamicLibrary.open("bithive.so");
+      final flowSyncCancelPointer = nativeLib
+          .lookup<NativeFunction<InVoidOutJsonNative>>('BeeFlowSyncCancel')
+          .asFunction<InVoidOutJsonDart>();
+      final resultPtr = flowSyncCancelPointer();
+      return resultPtr == nullptr ? null : resultPtr.toDartString();
+    });
   }
 
   String? _beeStart(BeeStartIn dto) {

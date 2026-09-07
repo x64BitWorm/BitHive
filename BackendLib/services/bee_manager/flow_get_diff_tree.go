@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"unilib/models"
 	"unilib/models/common_dto"
 	"unilib/models/messages"
 	"unilib/services"
@@ -25,7 +26,8 @@ func (bm *BeeManager) FlowGetGetDiffTree(profile *common_dto.DeviceBackupSetting
 		}
 		beePaths = append(beePaths, *beePath)
 	}
-	tree, err := bm.fileTreeManager.GetFromPaths(beePaths)
+
+	tree, err := bm.fileTreeManager.GetFromPaths(beePaths, models.CALCULATE_SIZE_HASH)
 	if err != nil {
 		return nil, fmt.Errorf("cannot obtain tree: %w", err)
 	}
@@ -39,7 +41,7 @@ func (bm *BeeManager) FlowGetGetDiffTree(profile *common_dto.DeviceBackupSetting
 
 	msg, err := cw.Read(10, messages.MsgTypeFileTree)
 	if err != nil {
-		return nil, fmt.Errorf("cannot read message: %w", err)
+		return nil, fmt.Errorf("cannot read hive tree message: %w", err)
 	}
 	var msgData services.FileTree
 	switch m := msg.(type) {

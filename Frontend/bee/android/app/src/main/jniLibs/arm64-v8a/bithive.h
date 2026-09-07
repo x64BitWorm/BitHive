@@ -21,7 +21,7 @@ extern const char *_GoStringPtr(_GoString_ s);
 /* Start of preamble from import "C" comments.  */
 
 
-#line 5 "main.go"
+#line 11 "main.go"
 
 #include "bridge.h"
 
@@ -104,7 +104,10 @@ extern void BeeConnectStartListener(DartCallback cb);
 extern void BeeConnectPutInput(char result);
 extern char* BeeFlowSignup(void);
 extern char* BeeFlowGetBackupProfile(void);
-extern char* BeeFlowSyncTree(char* in);
+extern char* BeeFlowSyncStart(char* in);
+extern char* BeeFlowSyncStatus(void);
+extern char* BeeFlowSyncWait(void);
+extern char* BeeFlowSyncCancel(void);
 
 #ifdef __cplusplus
 }

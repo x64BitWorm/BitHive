@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:bit_hive/models/bridge_models.dart';
 import 'package:bit_hive/services/worker_service.dart';
 import 'package:bloc_presentation/bloc_presentation.dart';
@@ -7,10 +10,12 @@ import 'package:path/path.dart';
 
 import '../../main.dart';
 import '../../models/dashboard_item.dart';
+import '../../models/progress_block.dart';
 import '../../services/bridge_service.dart';
 import '../../services/settings_service.dart';
 import '../../utils/date.dart';
 import '../../utils/files.dart';
+import '../../widgets/ticker.dart';
 import 'home_event.dart';
 import 'home_presentation_event.dart';
 import 'home_state.dart';
@@ -46,7 +51,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState>
           items: [
             DashboardItem(
               title: 'Sync',
-              info: 'Every $everyStr\n${_formatDate(syncStatus.lastSyncDate)}',
+              info: 'Every $everyStr\n${formatDate(syncStatus.lastSyncDate)}',
               icon: Icons.wifi,
               color: Colors.cyan,
             ),
@@ -71,16 +76,36 @@ class HomeBloc extends Bloc<HomeEvent, HomeState>
     on<HomeOpenFilesEvent>((event, emit) async {
       emitPresentation(HomeToastPresentationEvent(message: 'Coming soon!'));
     });
-  }
 
-  String _formatDate(DateTime? date) {
-    if (date == null) return '-';
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    return '${date.day} ${months[date.month - 1]}, '
-        '${date.hour.toString().padLeft(2, '0')}:'
-        '${date.minute.toString().padLeft(2, '0')}';
+    on<SyncNowEvent>((event, emit) async {
+      void processProgressChange(SyncProcessingStateOut message) async {
+        if (message.progress != null) {
+          emit((state as HomeSetItemsState).copyWith(progressBlock: ProgressBlock(
+            title: 'Syncing now... (${message.progress!.files}/${message.progress!.filesTotal})',
+            value: message.progress!.files,
+            maxValue: message.progress!.filesTotal,
+          )));
+        } else {
+          emit((state as HomeSetItemsState).zeroWith(progressBlock: true));
+        }
+      }
+
+      emit((state as HomeSetItemsState).copyWith(
+        progressBlock: ProgressBlock(title: 'Starting sync...', value: 0, maxValue: 1),
+      ));
+      var success = await workerService.processInstantSync(processProgressChange);
+      if (!success) {
+        emit((state as HomeSetItemsState).copyWith(
+          progressBlock: ProgressBlock(
+              title: 'Sync failed :(', value: 0, maxValue: 1),
+        ));
+        await Future.delayed(const Duration(seconds: 3));
+      }
+      emit((state as HomeSetItemsState).zeroWith(progressBlock: true));
+    });
+
+    on<SyncStopEvent>((event, emit) async {
+      await workerService.cancelInstantSync();
+    });
   }
 }

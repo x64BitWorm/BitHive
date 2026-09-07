@@ -6,7 +6,7 @@ type SyncTreeIn struct {
 
 type SyncTreeOut struct {
 	Files     []SyncTreeFileOut `json:"files"`
-	FilesLeft int
+	FilesLeft int               `json:"filesLeft"`
 	ErrorOut  `json:"error"`
 }
 

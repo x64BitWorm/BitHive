@@ -21,7 +21,7 @@ func (p *Signup) GetInfo() network.ProcessorInfo {
 }
 
 func (p *Signup) Process(cw *network.ConnWrapper, prCtx ProcessorContext) (*network.Processor[ProcessorContext], error) {
-	if time.Now().After(*prCtx.Hive.signupTill) {
+	if prCtx.Hive.signupTill == nil || time.Now().After(*prCtx.Hive.signupTill) {
 		return nil, nil
 	}
 

@@ -3,6 +3,7 @@ import 'package:bloc_presentation/bloc_presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:bit_hive/models/dashboard_item.dart';
 import 'package:bit_hive/widgets/appbar_widget.dart';
+import 'package:flutter/widget_previews.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -15,6 +16,14 @@ class HomeScreen extends StatefulWidget {
 
   @override
   State<StatefulWidget> createState() => _HomeScreenState();
+}
+
+@Preview(name: 'Home Screen', size: Size(300, 600))
+Widget homeScreenPreview() {
+  return BlocProvider<HomeBloc>(
+    create: (_) => HomeBloc(),
+    child: const HomeScreen(),
+  );
 }
 
 class _HomeScreenState extends State<HomeScreen> {
@@ -37,41 +46,71 @@ class _HomeScreenState extends State<HomeScreen> {
       child: BlocBuilder<HomeBloc, HomeState>(
         builder: (BuildContext context, HomeState state) {
           final items = state is HomeSetItemsState ? state.items : [];
+          final progressBar = state is HomeSetItemsState ? state.progressBlock: null;
           final actionsAvailable =
               state is HomeSetItemsState && state.isHostDetected;
           return Scaffold(
-            appBar: AppBarWidget(
-              actions: [
-                IconButton(
-                  icon: Icon(Icons.help_outline),
-                  tooltip: 'Help',
-                  onPressed: () {
-                    context.push("/help");
-                  },
-                ),
-              ],
-            ),
+            appBar: _buildActionBar(),
             body: Padding(
               padding: const EdgeInsets.all(8.0),
-              child: SingleChildScrollView(
-                child: Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: List.generate(items.length, (index) {
-                    final isLastOdd =
-                        index == items.length - 1 && items.length % 2 != 0;
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  if (progressBar != null)
+                    Card(
+                      elevation: 4,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                      child: Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: Column(
+                          mainAxisAlignment: .center,
+                          crossAxisAlignment: .start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: .start,
+                              children: [
+                                Icon(Icons.sync, size: 24),
+                                const SizedBox(width: 8),
+                                Text(
+                                  progressBar.title,
+                                  style: TextStyle(fontSize: 18),
+                                ),
+                                const Spacer(),
+                                IconButton(
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () =>
+                                      context.read<HomeBloc>().add(SyncStopEvent()),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            LinearProgressIndicator(value: progressBar!.value / progressBar.maxValue),
+                          ],
+                        ),
+                      ),
+                    ),
+                  SingleChildScrollView(
+                    child: Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: List.generate(items.length, (index) {
+                        final isLastOdd =
+                            index == items.length - 1 && items.length % 2 != 0;
 
-                    final width = isLastOdd
-                        ? double.infinity
-                        : (MediaQuery.of(context).size.width - (8 * 2 + 12)) /
-                              2; // padding (8*2) and spacing (12)
+                        final width = isLastOdd
+                            ? double.infinity
+                            : (MediaQuery.of(context).size.width - (8 * 2 + 12)) /
+                            2; // padding (8*2) and spacing (12)
 
-                    return SizedBox(
-                      width: width,
-                      child: _buildCard(items[index]),
-                    );
-                  }),
-                ),
+                        return SizedBox(
+                          width: width,
+                          child: _buildCard(items[index]),
+                        );
+                      }),
+                    ),
+                  ),
+                ],
               ),
             ),
             floatingActionButton: actionsAvailable
@@ -120,6 +159,57 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  AppBarWidget _buildActionBar() {
+    return AppBarWidget(
+      actions: [
+        PopupMenuButton<String>(
+          icon: const Icon(Icons.more_vert),
+          onSelected: (String value) {
+            if (value == 'help') {
+              context.push("/help");
+            } else if (value == 'logs') {
+              context.push("/logs");
+            } else if (value == 'sync-now') {
+              context.read<HomeBloc>().add(SyncNowEvent());
+            }
+          },
+          itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+            const PopupMenuItem<String>(
+              value: 'help',
+              child: Row(
+                children: [
+                  Icon(Icons.help_outline),
+                  SizedBox(width: 12),
+                  Text('Help'),
+                ],
+              ),
+            ),
+            const PopupMenuItem<String>(
+              value: 'logs',
+              child: Row(
+                children: [
+                  Icon(Icons.monitor_heart),
+                  SizedBox(width: 12),
+                  Text('Logs'),
+                ],
+              ),
+            ),
+            const PopupMenuItem<String>(
+              value: 'sync-now',
+              child: Row(
+                children: [
+                  Icon(Icons.sync),
+                  SizedBox(width: 12),
+                  Text('Sync Now'),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

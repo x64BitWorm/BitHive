@@ -29,17 +29,7 @@ class _HelpScreenState extends State<HelpScreen> {
     return BlocBuilder<HelpBloc, HelpState>(
       builder: (BuildContext context, HelpState state) {
         return Scaffold(
-          appBar: AppBarWidget(
-            actions: [
-              IconButton(
-                icon: Icon(Icons.monitor_heart),
-                tooltip: 'Logs',
-                onPressed: () {
-                  context.push("/logs");
-                },
-              ),
-            ],
-          ),
+          appBar: AppBarWidget(),
           body: Padding(
             padding: const EdgeInsets.all(10.0),
             child: Column(

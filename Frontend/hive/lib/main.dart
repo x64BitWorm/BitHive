@@ -15,7 +15,6 @@ import 'package:bit_hive/services/settings_service.dart';
 import 'package:bit_hive/services/storage_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/services.dart' hide Size;
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:launch_at_startup/launch_at_startup.dart';

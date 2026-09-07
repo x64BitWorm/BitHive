@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bit_hive/models/settings_model.dart';
 import 'package:bit_hive/services/settings_service.dart';
 import 'package:workmanager/workmanager.dart';
@@ -65,14 +67,35 @@ class WorkerService {
     final profile = await _bridgeService.beeFlowGetBackupProfile();
     if (profile.error?.error != null) {
       _logService.log("[Worker] Skip, profile error '${profile.error?.error}'");
+      return;
     } else {
       await setSyncPeriod(profile.backupPeriod ~/ dayInNanos);
     }
 
-    var result = await _bridgeService.beeFlowSyncTree(SyncTreeIn(deadlineSeconds: 9 * 60));
-    if (result.error?.error != null) {
-      _logService.log("[Worker] Fail, '${result.error?.error}'");
+    var error = await _bridgeService.beeFlowSyncStart(SyncTreeIn(deadlineSeconds: 9 * 60));
+    if (error != null) {
+      _logService.log("[Worker] Start fail, '$error'");
       return;
+    }
+
+    error = await _bridgeService.beeFlowSyncWait();
+    if (error != null) {
+      _logService.log("[Worker] Fail, '$error'");
+      return;
+    }
+
+    var result = (await _bridgeService.beeFlowSyncStatus()).result;
+    if (result == null) {
+      _logService.log("[Worker] Result is null");
+      return;
+    }
+
+    if (result.files != null) {
+      var addedSize = 0;
+      for (var file in result.files!) {
+        addedSize += file.size;
+      }
+      await _settingsService.updateSyncStatus(result.files!.length, addedSize);
     }
 
     _logService.log("[Worker] Processed ${result.files?.length} files, ${result.getTotalSize() / (1024 * 1024)} mb");
@@ -80,6 +103,63 @@ class WorkerService {
       await Workmanager().cancelByUniqueName(taskContinuationSyncId);
       _logService.log("[Worker] Iteration finished");
     }
+  }
+
+  Future<bool> processInstantSync(void Function(SyncProcessingStateOut) ?onMessage) async {
+    _logService.log("[Instant] Sync started");
+
+    var isHostDetected = (await _bridgeService.beeIsHostDetected()).active;
+    if (!isHostDetected) {
+      _logService.log("[Instant] Skip, host not detected");
+      return false;
+    }
+
+    final profile = await _bridgeService.beeFlowGetBackupProfile();
+    if (profile.error?.error != null) {
+      _logService.log("[Instant] Skip, profile error '${profile.error?.error}'");
+      return false;
+    }
+
+    var error = await _bridgeService.beeFlowSyncStart(SyncTreeIn(deadlineSeconds: 8 * 60 * 60));
+    if (error != null) {
+      _logService.log("[Instant] Start fail, '$error'");
+      return false;
+    }
+
+    var timer = Timer.periodic(const Duration(seconds: 3), (Timer timer) async {
+      var result = await _bridgeService.beeFlowSyncStatus();
+      onMessage?.call(result);
+    });
+
+    error = await _bridgeService.beeFlowSyncWait();
+    timer.cancel();
+    if (error != null) {
+      _logService.log("[Instant] Fail, '$error'");
+      return false;
+    }
+
+    var result = (await _bridgeService.beeFlowSyncStatus()).result;
+    if (result == null) {
+      _logService.log("[Instant] Result is null");
+      return false;
+    }
+
+    if (result.files != null) {
+      var addedSize = 0;
+      for (var file in result.files!) {
+        addedSize += file.size;
+      }
+      await _settingsService.updateSyncStatus(result.files!.length, addedSize);
+    }
+
+    _logService.log("[Instant] Processed ${result.files?.length} files, ${result.getTotalSize() / (1024 * 1024)} mb");
+    return true;
+  }
+
+  Future<bool> cancelInstantSync() async {
+    var result = await _bridgeService.beeFlowSyncCancel();
+    _logService.log("[Instant] Canceling sync: ${result == null ? "success" : result.toString()}");
+    return result == null;
   }
 
   Future<void> setSyncPeriod(int days) async {

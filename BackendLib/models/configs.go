@@ -4,6 +4,10 @@ import (
 	"unilib/network"
 )
 
+const (
+	CALCULATE_SIZE_HASH bool = true
+)
+
 type HiveConfig[T any] struct {
 	WorkingPath string
 	ContentPath string

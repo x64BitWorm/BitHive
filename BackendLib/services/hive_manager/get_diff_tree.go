@@ -3,6 +3,7 @@ package hive_manager
 import (
 	"fmt"
 	"path/filepath"
+	"unilib/models"
 	"unilib/models/messages"
 	"unilib/network"
 	"unilib/services"
@@ -28,14 +29,14 @@ func (p *GetDiffTree) Process(cw *network.ConnWrapper, prCtx ProcessorContext) (
 		hivePaths = append(hivePaths, filepath.Join(prCtx.Hive.config.ContentPath, profile.RootFolder, path.Dir))
 	}
 
-	hiveTree, err := prCtx.Hive.fileTreeManager.GetFromPaths(hivePaths)
+	hiveTree, err := prCtx.Hive.fileTreeManager.GetFromPaths(hivePaths, models.CALCULATE_SIZE_HASH)
 	if err != nil {
 		return nil, fmt.Errorf("cannot obtain tree: %w", err)
 	}
 
 	msg, err := cw.Read(10, messages.MsgTypeFileTree)
 	if err != nil {
-		return nil, fmt.Errorf("cannot read message: %w", err)
+		return nil, fmt.Errorf("cannot read bee tree message: %w", err)
 	}
 	var beeTree services.FileTree
 	switch m := msg.(type) {
@@ -45,7 +46,10 @@ func (p *GetDiffTree) Process(cw *network.ConnWrapper, prCtx ProcessorContext) (
 		return nil, fmt.Errorf("wrong answer payload")
 	}
 
+	hiveTree = *hiveTree.AsNormalizedSlashes()
+	beeTree = *beeTree.AsNormalizedSlashes()
 	diffTree := prCtx.Hive.fileTreeManager.GetIncrementalDiff(hiveTree, beeTree, false)
+
 	err = cw.Write(10, &messages.FileTreeMsg{
 		Tree: diffTree,
 	})

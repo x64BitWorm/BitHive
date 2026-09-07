@@ -21,6 +21,7 @@ import (
 )
 
 var scanner = bufio.NewScanner(os.Stdin)
+var synctreeCancel context.CancelFunc
 
 func ConsoleWrapper() {
 	log.SetOutput(os.Stdout)
@@ -38,8 +39,10 @@ func ConsoleWrapper() {
 	switch *modePtr {
 	case "server":
 		hive, err := hive_manager.NewHiveManager(&models.HiveConfig[hive_manager.ProcessorContext]{
-			WorkingPath:     filepath.Join(wdPath, "testing", "server"),
-			ContentPath:     "F:\\Projects\\Repos\\BitHive\\BackendLib\\testing\\server-content",
+			// TEST filepath.Join(wdPath, "testing", "server"),
+			WorkingPath: "C:\\Users\\Eax\\AppData\\Roaming\\com._64bitworm.bithive\\BitHive",
+			// TEST F:\\Projects\\Repos\\BitHive\\BackendLib\\testing\\server-content
+			ContentPath:     "C:\\BitHive",
 			ListenInterface: "0.0.0.0",
 			ListenPort:      13817,
 			Processors: []network.Processor[hive_manager.ProcessorContext]{
@@ -184,16 +187,21 @@ func ConsoleWrapper() {
 						println("ERR:", err.Error())
 						continue
 					}
-					ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(5*time.Second))
-					uploadedFiles, err := bee.FlowUploadFiles(ctx, outboxFiles.Files)
-					if err != nil {
-						println("ERR:", err.Error())
-						continue
-					}
-					for _, file := range uploadedFiles {
-						println(file.Type, ": ", file.Value, ' ', file.Size)
-					}
-					cancel()
+					var ctx context.Context
+					ctx, synctreeCancel = context.WithDeadline(context.Background(), time.Now().Add(10*time.Second))
+					go func() {
+						uploadedFiles, err := bee.FlowUploadFiles(ctx, outboxFiles.Files, nil)
+						if err != nil {
+							println("ERR:", err.Error())
+							return
+						}
+						for _, file := range uploadedFiles {
+							println(file.Type, ": ", file.Value, ' ', file.Size)
+						}
+						synctreeCancel()
+					}()
+				case "synctree-cancel":
+					synctreeCancel()
 				default:
 					println("unsupported command")
 				}

@@ -9,6 +9,14 @@ import (
 
 type FileTree map[string]int
 
+func (ft *FileTree) AsNormalizedSlashes() *FileTree {
+	result := make(FileTree)
+	for key, val := range *ft {
+		result[filepath.ToSlash(key)] = val
+	}
+	return &result
+}
+
 type FileTreeManager struct {
 }
 
@@ -16,22 +24,23 @@ func NewFileTreeManager() *FileTreeManager {
 	return &FileTreeManager{}
 }
 
-func (ftm *FileTreeManager) GetFromPaths(paths []string) (FileTree, error) {
+func (ftm *FileTreeManager) GetFromPaths(paths []string, calcHash bool) (FileTree, error) {
 	result := make(FileTree)
 
 	for idx, path := range paths {
 		pathLen := len(path)
 		err := filepath.WalkDir(path, func(path string, d fs.DirEntry, err error) error {
-			if err != nil {
+			if err != nil || d.IsDir() {
 				return nil
 			}
-			if !d.IsDir() {
-				info, err := d.Info()
-				if err != nil {
-					return nil
-				}
-				result[strconv.Itoa(idx)+":"+path[pathLen:]] = int(info.Size())
+
+			hash := 0
+			if calcHash {
+				info, _ := d.Info()
+				hash = int(info.Size())
 			}
+
+			result[strconv.Itoa(idx)+":"+path[pathLen:]] = hash
 			return nil
 		})
 		if err != nil {
