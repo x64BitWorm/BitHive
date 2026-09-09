@@ -20,3 +20,23 @@ func MapToFile(lines map[string]int, fileName string) {
 		}
 	}
 }
+
+func IsWritable(path string) bool {
+	info, err := os.Stat(path)
+	if err != nil {
+		return false
+	}
+	if !info.IsDir() {
+		return false
+	}
+
+	tmpFile, err := os.CreateTemp(path, "write_test_*.tmp")
+	if err != nil {
+		return false
+	}
+
+	tmpFile.Close()
+	os.Remove(tmpFile.Name())
+
+	return true
+}

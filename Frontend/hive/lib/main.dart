@@ -129,6 +129,7 @@ class _MyAppState extends State<MyApp> with WindowListener, TrayListener {
                 devices: [],
                 sizeGb: 0,
                 filesCount: 0,
+                isWritable: false,
               ),
             );
           },

@@ -19,6 +19,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       devices: List.empty(),
       sizeGb: 0,
       filesCount: 0,
+      isWritable: false,
   )) {
     on<HomeStartEvent>((context, emit) async {
       final err = await bridgeService.hiveEnsureStarted();
@@ -29,6 +30,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
       final listResult = bridgeService.hiveListDevices();
       final storageStatus = await storageService.getStatus();
+      final isWritable = bridgeService.hiveEnsureIsWritable();
       emit(HomeInitialState(
         devices: listResult.devices.map((it) {
           return DeviceShortInfo(
@@ -40,6 +42,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         }).toList(),
         sizeGb: storageStatus?.sizeGb ?? 0,
         filesCount: storageStatus?.filesCount ?? 0,
+        isWritable: isWritable,
       ));
     });
 

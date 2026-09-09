@@ -7,6 +7,7 @@ import (
 	"unilib/models/messages"
 	"unilib/network"
 	"unilib/services"
+	"unilib/utils"
 )
 
 type GetDiffTree struct{}
@@ -29,11 +30,6 @@ func (p *GetDiffTree) Process(cw *network.ConnWrapper, prCtx ProcessorContext) (
 		hivePaths = append(hivePaths, filepath.Join(prCtx.Hive.config.ContentPath, profile.RootFolder, path.Dir))
 	}
 
-	hiveTree, err := prCtx.Hive.fileTreeManager.GetFromPaths(hivePaths, models.CALCULATE_SIZE_HASH)
-	if err != nil {
-		return nil, fmt.Errorf("cannot obtain tree: %w", err)
-	}
-
 	msg, err := cw.Read(10, messages.MsgTypeFileTree)
 	if err != nil {
 		return nil, fmt.Errorf("cannot read bee tree message: %w", err)
@@ -44,6 +40,22 @@ func (p *GetDiffTree) Process(cw *network.ConnWrapper, prCtx ProcessorContext) (
 		beeTree = m.Tree
 	default:
 		return nil, fmt.Errorf("wrong answer payload")
+	}
+
+	if !utils.IsWritable(prCtx.Hive.GetContentPath()) {
+		err = cw.Write(10, &messages.FileTreeMsg{
+			Tree:       nil,
+			IsWritable: false,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("cannot send empty file tree: %w", err)
+		}
+		return nil, nil
+	}
+
+	hiveTree, err := prCtx.Hive.fileTreeManager.GetFromPaths(hivePaths, models.CALCULATE_SIZE_HASH)
+	if err != nil {
+		return nil, fmt.Errorf("cannot obtain tree: %w", err)
 	}
 
 	hiveTree = *hiveTree.AsNormalizedSlashes()

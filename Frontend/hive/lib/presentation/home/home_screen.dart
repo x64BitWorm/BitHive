@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../main.dart';
+import '../../widgets/warning_widget.dart';
 import '../device_settings/device_settings_screen.dart';
 import '../error/error_screen.dart';
 
@@ -18,12 +19,14 @@ class HomeScreen extends StatefulWidget {
   late int sizeGb;
   late int filesCount;
   late List<DeviceShortInfo> devices;
+  late bool isWritable;
 
   HomeScreen({
     super.key,
     required this.devices,
     required this.sizeGb,
     required this.filesCount,
+    required this.isWritable,
   });
 
   @override
@@ -87,6 +90,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
               widget.devices = state.devices;
               widget.sizeGb = state.sizeGb;
               widget.filesCount = state.filesCount;
+              widget.isWritable = state.isWritable;
             });
           } else if (state is HomeErrorState) {
             showErrorDialog(
@@ -109,6 +113,13 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.start,
                     children: [
+                      if (!widget.isWritable)
+                        WarningBlockWidget(
+                          icon: Icons.sd_storage_outlined,
+                          labelText: 'Content storage device is unavailable',
+                          buttonText: 'Retry',
+                          onPressed: () => context.read<HomeBloc>().add(HomeStartEvent()),
+                        ),
                       RichText(
                         text: TextSpan(
                           style: Theme.of(context).textTheme.bodyMedium,

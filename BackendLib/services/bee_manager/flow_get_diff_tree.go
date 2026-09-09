@@ -46,6 +46,9 @@ func (bm *BeeManager) FlowGetGetDiffTree(profile *common_dto.DeviceBackupSetting
 	var msgData services.FileTree
 	switch m := msg.(type) {
 	case *messages.FileTreeMsg:
+		if !m.IsWritable {
+			return nil, fmt.Errorf("hive content device unavailable")
+		}
 		msgData = m.Tree
 	default:
 		return nil, fmt.Errorf("wrong answer payload")

@@ -21,7 +21,7 @@ extern const char *_GoStringPtr(_GoString_ s);
 /* Start of preamble from import "C" comments.  */
 
 
-#line 10 "main.go"
+#line 11 "main.go"
 
 #include "bridge.h"
 

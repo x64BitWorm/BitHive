@@ -110,6 +110,11 @@ class BridgeService {
     ));
   }
 
+  bool hiveEnsureIsWritable() {
+    final status = hiveGetStatus();
+    return status.active && status.isWritable;
+  }
+
   GetHiveStatusOut hiveGetStatus() {
     final resultPtr = _getHiveStatusPointer();
     final result = resultPtr.toDartString();

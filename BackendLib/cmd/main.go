@@ -41,6 +41,10 @@ func GetHiveStatus() *C.char {
 	var result bridge.GeneralStatusOut
 	result.Active = hive != nil
 
+	if result.Active {
+		result.IsWritable = utils.IsWritable(hive.GetContentPath())
+	}
+
 	jsonData, err := json.Marshal(result)
 	if err != nil {
 		return nil

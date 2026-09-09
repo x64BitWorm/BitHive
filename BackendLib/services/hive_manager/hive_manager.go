@@ -128,6 +128,10 @@ func (hm *HiveManager) SendSignal(deviceId int, signal messages.Signal) error {
 	return fmt.Errorf("device not found")
 }
 
+func (hm *HiveManager) GetContentPath() string {
+	return hm.config.ContentPath
+}
+
 func (hm *HiveManager) initialConnectionProcessor(conn net.Conn) error {
 	defer conn.Close()
 	cw := network.NewConnWrapper(&conn, hm.buildConnWrapperHandlers())

@@ -2,12 +2,14 @@ import 'dart:convert';
 
 class GetHiveStatusOut {
   final bool active;
+  final bool isWritable;
 
-  GetHiveStatusOut({required this.active});
+  GetHiveStatusOut({required this.active, required this.isWritable});
 
   factory GetHiveStatusOut.fromJson(Map<String, dynamic> json) {
     return GetHiveStatusOut(
       active: json['active'] as bool,
+      isWritable: json['isWritable'] as bool,
     );
   }
 }
