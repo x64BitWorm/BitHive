@@ -1,12 +1,10 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:bit_hive/models/bridge_models.dart';
 import 'package:bit_hive/services/worker_service.dart';
 import 'package:bloc_presentation/bloc_presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:path/path.dart';
 
 import '../../main.dart';
 import '../../models/dashboard_item.dart';
@@ -15,7 +13,6 @@ import '../../services/bridge_service.dart';
 import '../../services/settings_service.dart';
 import '../../utils/date.dart';
 import '../../utils/files.dart';
-import '../../widgets/ticker.dart';
 import 'home_event.dart';
 import 'home_presentation_event.dart';
 import 'home_state.dart';
@@ -53,7 +50,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState>
               title: 'Sync',
               info: 'Every $everyStr\n${formatDate(syncStatus.lastSyncDate)}',
               icon: Icons.wifi,
-              color: Colors.cyan,
+              color: isHostDetected ? Colors.cyan : Colors.grey.shade600,
             ),
             DashboardItem(
               title: 'Backed up',

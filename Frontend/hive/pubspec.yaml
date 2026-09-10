@@ -53,6 +53,7 @@ dependencies:
   launch_at_startup: ^0.5.1
 
   path: any
+  network_info_plus: ^7.0.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

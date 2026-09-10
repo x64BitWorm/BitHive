@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import '../main.dart';
 import '../models/bridge_models.dart';
 import '../utils/json.dart';
+import 'networking_service.dart';
 
 typedef InJsonOutErrorNative = Pointer<Utf8> Function(Pointer<Utf8>);
 typedef InVoidOutJsonNative = Pointer<Utf8> Function();
@@ -24,7 +25,7 @@ typedef GoRegisterDart = void Function(Pointer<NativeFunction<NativeFn>>);
 // Interface to BitHive binary
 class BridgeService {
   final SettingsService _settingsService = getIt<SettingsService>();
-  final DynamicLibrary _nativeLib;
+  final NetworkingService _networkingService = getIt<NetworkingService>();
 
   final InVoidOutJsonDart _getHiveStatusPointer;
   final InJsonOutErrorDart _hiveStartPointer;
@@ -62,7 +63,6 @@ class BridgeService {
         .lookup<NativeFunction<InVoidOutJsonNative>>('HiveStop')
         .asFunction<InVoidOutJsonDart>();
     return BridgeService._(
-      nativeLib,
       getHiveStatusPointer,
       hiveStartPointer,
       getHiveListDevices,
@@ -75,7 +75,6 @@ class BridgeService {
   }
 
   BridgeService._(
-      this._nativeLib,
       this._getHiveStatusPointer,
       this._hiveStartPointer,
       this._getHiveListDevices,
@@ -102,10 +101,15 @@ class BridgeService {
       return "Internal path is empty";
     }
 
+    final listeningInterface = await _networkingService.getWifiIpAddress();
+    if (listeningInterface == null) {
+      return "Cannot detect wifi interface";
+    }
+
     return _hiveStart(HiveStartIn(
       workingPath: appDocumentsDir,
       contentPath: contentPath,
-      listenInterface: '0.0.0.0',
+      listenInterface: listeningInterface,
       listenPort: 13817,
     ));
   }

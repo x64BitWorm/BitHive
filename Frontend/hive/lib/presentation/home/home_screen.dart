@@ -14,8 +14,6 @@ import 'home_event.dart';
 import 'home_state.dart';
 
 class HomeScreen extends StatefulWidget {
-  final VoidCallback? onHelp = null;
-
   late int sizeGb;
   late int filesCount;
   late List<DeviceShortInfo> devices;
@@ -60,29 +58,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBarWidget(
-        title: 'Hive',
-        actions: [
-          IconButton(
-            icon: Icon(Icons.add),
-            color: Colors.white,
-            tooltip: 'Add Device',
-            onPressed: () => context.read<HomeBloc>().add(HomeAddDeviceEvent()),
-          ),
-          IconButton(
-            icon: Icon(Icons.settings),
-            color: Colors.white,
-            tooltip: 'Settings',
-            onPressed: widget.onHelp,
-          ),
-          IconButton(
-            icon: Icon(Icons.help_outline),
-            color: Colors.white,
-            tooltip: 'Help',
-            onPressed: widget.onHelp,
-          ),
-        ],
-      ),
+      appBar: _buildAppBar(),
       body: BlocListener<HomeBloc, HomeState>(
         listener: (context, state) {
           if (state is HomeInitialState) {
@@ -160,6 +136,32 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
           child: const Icon(Icons.folder_outlined, size: 40),
         ),
       ),
+    );
+  }
+
+  PreferredSizeWidget? _buildAppBar() {
+    return AppBarWidget(
+      title: 'Hive',
+      actions: [
+        IconButton(
+          icon: Icon(Icons.add),
+          color: Colors.white,
+          tooltip: 'Add Device',
+          onPressed: () => context.read<HomeBloc>().add(HomeAddDeviceEvent()),
+        ),
+        IconButton(
+          icon: Icon(Icons.settings),
+          color: Colors.white,
+          tooltip: 'Settings',
+          onPressed: null,
+        ),
+        IconButton(
+          icon: Icon(Icons.help_outline),
+          color: Colors.white,
+          tooltip: 'Help',
+          onPressed: () => context.push("/help"),
+        ),
+      ],
     );
   }
 

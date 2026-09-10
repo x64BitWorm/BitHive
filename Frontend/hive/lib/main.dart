@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:bit_hive/presentation/add_device/add_device_bloc.dart';
 import 'package:bit_hive/presentation/create_hive/create_hive_bloc.dart';
 import 'package:bit_hive/presentation/create_hive/create_hive_screen.dart';
+import 'package:bit_hive/presentation/help/help_bloc.dart';
+import 'package:bit_hive/presentation/help/help_screen.dart';
 import 'package:bit_hive/presentation/home/home_bloc.dart';
 import 'package:bit_hive/presentation/home/home_screen.dart';
 import 'package:bit_hive/presentation/add_device/add_device_screen.dart';
@@ -11,6 +13,7 @@ import 'package:bit_hive/presentation/splash/splash_screen.dart';
 import 'package:bit_hive/presentation/welcome/welcome_bloc.dart';
 import 'package:bit_hive/presentation/welcome/welcome_screen.dart';
 import 'package:bit_hive/services/bridge_service.dart';
+import 'package:bit_hive/services/networking_service.dart';
 import 'package:bit_hive/services/settings_service.dart';
 import 'package:bit_hive/services/storage_service.dart';
 import 'package:flutter/material.dart';
@@ -29,6 +32,7 @@ final getIt = GetIt.instance;
 
 Future<void> setupLocator() async {
   getIt.registerSingleton<SettingsService>(await SettingsService.init());
+  getIt.registerSingleton<NetworkingService>(await NetworkingService.init());
   getIt.registerSingleton<BridgeService>(await BridgeService.init());
   getIt.registerSingleton<StorageService>(await StorageService.init());
 }
@@ -141,6 +145,16 @@ class _MyAppState extends State<MyApp> with WindowListener, TrayListener {
             return BlocProvider(
               create: (context) => AddDeviceBloc(),
               child: AddDeviceScreen(),
+            );
+          },
+        ),
+        GoRoute(
+          path: '/help',
+          name: 'help',
+          builder: (context, state) {
+            return BlocProvider(
+              create: (context) => HelpBloc(),
+              child: HelpScreen(),
             );
           },
         ),

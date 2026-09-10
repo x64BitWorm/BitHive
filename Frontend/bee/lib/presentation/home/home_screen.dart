@@ -90,26 +90,29 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                     ),
-                  SingleChildScrollView(
-                    child: Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: List.generate(items.length, (index) {
-                        final isLastOdd =
-                            index == items.length - 1 && items.length % 2 != 0;
+                  if (items.isNotEmpty)
+                    SingleChildScrollView(
+                      child: Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: List.generate(items.length, (index) {
+                          final isLastOdd =
+                              index == items.length - 1 && items.length % 2 != 0;
 
-                        final width = isLastOdd
-                            ? double.infinity
-                            : (MediaQuery.of(context).size.width - (8 * 2 + 12)) /
-                            2; // padding (8*2) and spacing (12)
+                          final width = isLastOdd
+                              ? double.infinity
+                              : (MediaQuery.of(context).size.width - (8 * 2 + 12)) /
+                              2; // padding (8*2) and spacing (12)
 
-                        return SizedBox(
-                          width: width,
-                          child: _buildCard(items[index]),
-                        );
-                      }),
+                          return SizedBox(
+                            width: width,
+                            child: _buildCard(items[index]),
+                          );
+                        }),
+                      ),
                     ),
-                  ),
+                  if (items.isEmpty)
+                    LinearProgressIndicator(),
                 ],
               ),
             ),
