@@ -1,0 +1,99 @@
+import 'package:bit_hive/presentation/settings/settings_event.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/widget_previews.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../widgets/appbar_widget.dart';
+import 'settings_bloc.dart';
+import 'settings_state.dart';
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+@Preview(name: 'Settings Screen', size: Size(300, 600))
+Widget SettingsScreenPreview() {
+  return BlocProvider<SettingsBloc>(
+    create: (_) => SettingsBloc(),
+    child: const SettingsScreen(),
+  );
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool _isSwitched = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<SettingsBloc, SettingsState>(
+      builder: (BuildContext context, SettingsState state) {
+        return Scaffold(
+          appBar: AppBarWidget(caption: 'Settings'),
+          body: Padding(
+            padding: const EdgeInsets.all(10.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.start,
+              children: [
+                Switch(
+                  value: _isSwitched,
+                  onChanged: (bool value) {
+                    setState(() {
+                      _isSwitched = value;
+                    });
+                  },
+                ),
+                Spacer(),
+                Center(
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.red.shade900,
+                    ),
+                    onPressed: () => _showLeaveConfirmationDialog(context),
+                    child: Text('Leave Hive'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showLeaveConfirmationDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('Confirmation'),
+          content: const Text(
+            'Do you want to leave Hive on this device? Hive data will NOT be deleted.',
+          ),
+          actions: <Widget>[
+            TextButton(
+              child: const Text('Cancel'),
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+              },
+            ),
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.red.shade900,
+              ),
+              child: const Text('Confirm'),
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                context.read<SettingsBloc>().add(SettingsLeaveHiveEvent());
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

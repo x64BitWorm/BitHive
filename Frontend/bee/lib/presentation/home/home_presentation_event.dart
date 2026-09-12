@@ -5,3 +5,5 @@ class HomeToastPresentationEvent extends HomePresentationEvent {
 
   HomeToastPresentationEvent({required this.message});
 }
+
+class SyncSettingsEvent extends HomePresentationEvent {}

@@ -51,12 +51,22 @@ class HomeBloc extends Bloc<HomeEvent, HomeState>
               info: 'Every $everyStr\n${formatDate(syncStatus.lastSyncDate)}',
               icon: Icons.wifi,
               color: isHostDetected ? Colors.cyan : Colors.grey.shade600,
+              button: DashboardItemButton(
+                  text: 'sync now',
+                  color: Colors.cyan.shade800,
+                  onPressed: () => add(SyncNowEvent()),
+              ),
             ),
             DashboardItem(
-              title: 'Backed up',
+              title: 'Storage',
               info: '${syncStatus.totalBackupFiles} files\n${bytesToHumanReadableSize(syncStatus.totalBackupBytes)}',
               icon: Icons.backup,
               color: Colors.cyan,
+              button: DashboardItemButton(
+                text: 'settings',
+                color: Colors.cyan.shade800,
+                onPressed: () => emitPresentation(SyncSettingsEvent()),
+              ),
             ),
             DashboardItem(
               title: 'Locations',

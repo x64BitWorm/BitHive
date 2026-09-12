@@ -41,6 +41,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ScaffoldMessenger.of(
             context,
           ).showSnackBar(SnackBar(content: Text(event.message)));
+        } else if (event is SyncSettingsEvent) {
+          context.push("/settings");
         }
       },
       child: BlocBuilder<HomeBloc, HomeState>(
@@ -85,7 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               ],
                             ),
                             const SizedBox(height: 8),
-                            LinearProgressIndicator(value: progressBar!.value / progressBar.maxValue),
+                            LinearProgressIndicator(value: progressBar.value / progressBar.maxValue),
                           ],
                         ),
                       ),
@@ -140,7 +142,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 2.0),
           child: Column(
             mainAxisAlignment: .center,
             crossAxisAlignment: .start,
@@ -158,6 +160,23 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 8),
               Text(item.info, style: TextStyle(color: Colors.grey.shade600)),
+              if (item.button case final button?)
+                SizedBox(
+                  height: 35.0,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: button.color,
+                        padding: EdgeInsets.zero,
+                      ),
+                      onPressed: button.onPressed,
+                      child: Text(button.text),
+                    ),
+                  ),
+                )
+              else
+                const SizedBox(height: 35.0),
             ],
           ),
         ),
@@ -175,8 +194,6 @@ class _HomeScreenState extends State<HomeScreen> {
               context.push("/help");
             } else if (value == 'logs') {
               context.push("/logs");
-            } else if (value == 'sync-now') {
-              context.read<HomeBloc>().add(SyncNowEvent());
             }
           },
           itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
@@ -197,16 +214,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   Icon(Icons.monitor_heart),
                   SizedBox(width: 12),
                   Text('Logs'),
-                ],
-              ),
-            ),
-            const PopupMenuItem<String>(
-              value: 'sync-now',
-              child: Row(
-                children: [
-                  Icon(Icons.sync),
-                  SizedBox(width: 12),
-                  Text('Sync Now'),
                 ],
               ),
             ),

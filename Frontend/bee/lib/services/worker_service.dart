@@ -56,14 +56,15 @@ class WorkerService {
     _logService.log("[Worker] Continuation sync started");
 
     final lastSetting = await _settingsService.getWorkerSetting();
-    if (lastSetting != null && DateTime.now().difference(lastSetting.syncLastDate).inMinutes < 10) {
-      _logService.log("[Worker] Skip, too early");
-      return;
-    }
     if (lastSetting == null) {
       _logService.log("[Worker] Skip, not initialized");
       return;
     }
+    if (DateTime.now().difference(lastSetting.syncLastDate).inMinutes < 10) {
+      _logService.log("[Worker] Skip, too early");
+      return;
+    }
+
     if (lastSetting.attempt > 40) {
       _logService.log("[Worker] Skip, too many attempts");
       await Workmanager().cancelByUniqueName(taskContinuationSyncId);

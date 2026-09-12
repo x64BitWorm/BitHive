@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:bit_hive/models/settings_model.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/bridge_models.dart';
@@ -77,5 +78,31 @@ class SettingsService {
     );
 
     await _prefs.setString('lastSyncStatus', jsonEncode(updated.toJson()));
+  }
+
+  Future<void> leaveHive() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+
+    final tempDir = await getTemporaryDirectory();
+    if (tempDir.existsSync()) {
+      await for (final entity in tempDir.list()) {
+        await entity.delete(recursive: true);
+      }
+    }
+
+    final appDocDir = await getApplicationDocumentsDirectory();
+    if (appDocDir.existsSync()) {
+      await for (final entity in appDocDir.list()) {
+        await entity.delete(recursive: true);
+      }
+    }
+
+    final appSupDir = await getApplicationSupportDirectory();
+    if (appSupDir.existsSync()) {
+      await for (final entity in appSupDir.list()) {
+        await entity.delete(recursive: true);
+      }
+    }
   }
 }

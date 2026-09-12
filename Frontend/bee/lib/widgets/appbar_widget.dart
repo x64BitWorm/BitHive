@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 class AppBarWidget extends StatefulWidget implements PreferredSizeWidget {
   final List<Widget>? actions;
+  final String? caption;
 
-  const AppBarWidget({super.key, this.actions});
+  const AppBarWidget({super.key, this.actions, this.caption});
 
   @override
   State<StatefulWidget> createState() => _AppBarWidgetState();
@@ -25,7 +26,7 @@ class _AppBarWidgetState extends State<AppBarWidget> {
             height: 32,
           ),
           const SizedBox(width: 8),
-          const Text('BitHive', style: TextStyle(fontWeight: FontWeight.w400)),
+          Text(widget.caption ?? 'BitHive', style: TextStyle(fontWeight: FontWeight.w400)),
         ],
       ),
       actions: widget.actions,

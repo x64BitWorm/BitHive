@@ -63,7 +63,8 @@ func (p *GetDiffTree) Process(cw *network.ConnWrapper, prCtx ProcessorContext) (
 	diffTree := prCtx.Hive.fileTreeManager.GetIncrementalDiff(hiveTree, beeTree, false)
 
 	err = cw.Write(10, &messages.FileTreeMsg{
-		Tree: diffTree,
+		Tree:       diffTree,
+		IsWritable: true,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("cannot send file tree: %w", err)
