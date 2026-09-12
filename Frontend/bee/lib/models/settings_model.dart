@@ -33,21 +33,25 @@ class SettingsModel {
 class WorkerSetting {
   final int syncPeriodDays;
   final DateTime syncLastDate;
+  final int attempt;
 
   WorkerSetting({
     required this.syncPeriodDays,
     required this.syncLastDate,
+    required this.attempt,
   });
 
   Map<String, dynamic> toJson() => {
     'syncPeriodDays': syncPeriodDays,
     'syncLastDate': syncLastDate.toIso8601String(),
+    'attempt': attempt,
   };
 
   factory WorkerSetting.fromJson(Map<String, dynamic> json) {
     return WorkerSetting(
       syncPeriodDays: json['syncPeriodDays'] as int,
       syncLastDate: DateTime.parse(json['syncLastDate'] as String),
+      attempt: (json['attempt'] ?? 0) as int,
     );
   }
 }

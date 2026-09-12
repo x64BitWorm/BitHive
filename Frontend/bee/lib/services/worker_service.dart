@@ -30,12 +30,25 @@ class WorkerService {
     await Workmanager().registerPeriodicTask(
       taskContinuationSyncId,
       taskContinuationSyncId,
-      frequency: Duration(minutes: 20),
+      frequency: Duration(minutes: 30),
+      flexInterval: Duration(minutes: 10),
       constraints: Constraints(
         networkType: NetworkType.unmetered,
         requiresBatteryNotLow: true,
       ),
     );
+
+    final lastSetting = await _settingsService.getWorkerSetting();
+    if (lastSetting != null) {
+      await _settingsService.setWorkerSetting(
+          WorkerSetting(
+              syncPeriodDays: lastSetting.syncPeriodDays,
+              syncLastDate: lastSetting.syncLastDate,
+              attempt: 1
+          )
+      );
+    }
+
     await processContinuationSync();
   }
 
@@ -51,10 +64,17 @@ class WorkerService {
       _logService.log("[Worker] Skip, not initialized");
       return;
     }
+    if (lastSetting.attempt > 40) {
+      _logService.log("[Worker] Skip, too many attempts");
+      await Workmanager().cancelByUniqueName(taskContinuationSyncId);
+      return;
+    }
+
     await _settingsService.setWorkerSetting(
         WorkerSetting(
             syncPeriodDays: lastSetting.syncPeriodDays,
             syncLastDate: DateTime.now(),
+            attempt: lastSetting.attempt + 1
         )
     );
 
@@ -78,6 +98,7 @@ class WorkerService {
       return;
     }
 
+    _logService.log("[Worker] Waiting to finish...");
     error = await _bridgeService.beeFlowSyncWait();
     if (error != null) {
       _logService.log("[Worker] Fail, '$error'");
@@ -100,8 +121,8 @@ class WorkerService {
 
     _logService.log("[Worker] Processed ${result.files?.length} files, ${result.getTotalSize() / (1024 * 1024)} mb");
     if (result.filesLeft == 0) {
-      await Workmanager().cancelByUniqueName(taskContinuationSyncId);
       _logService.log("[Worker] Iteration finished");
+      await Workmanager().cancelByUniqueName(taskContinuationSyncId);
     }
   }
 
@@ -163,7 +184,7 @@ class WorkerService {
   }
 
   Future<void> setSyncPeriod(int days) async {
-    if (days <= 0 || days > 30) {
+    if (days < 1 || days > 30) {
       return;
     }
     final lastSetting = await _settingsService.getWorkerSetting();
@@ -171,17 +192,18 @@ class WorkerService {
       return;
     }
     await Workmanager().cancelByUniqueName(taskInitialSyncId);
+    await Workmanager().cancelByUniqueName(taskContinuationSyncId);
     await Workmanager().registerPeriodicTask(
       taskInitialSyncId,
       taskInitialSyncId,
-      frequency: Duration(hours: days), // TODO days: days
+      frequency: Duration(days: days),
       constraints: Constraints(
         networkType: NetworkType.unmetered,
         requiresBatteryNotLow: true,
       ),
     );
     await _settingsService.setWorkerSetting(
-      WorkerSetting(syncPeriodDays: days, syncLastDate: lastSetting?.syncLastDate ?? DateTime(2000)),
+      WorkerSetting(syncPeriodDays: days, syncLastDate: lastSetting?.syncLastDate ?? DateTime(2000), attempt: 0),
     );
     _logService.log("[Worker] Period set to $days days");
   }
