@@ -292,7 +292,10 @@ func BeeFlowSignup() *C.char {
 		return C.CString("not running")
 	}
 
-	go bee.FlowSignup()
+	err := bee.FlowSignup()
+	if err != nil {
+		return C.CString(fmt.Errorf("signup: %w", err).Error())
+	}
 
 	return nil
 }

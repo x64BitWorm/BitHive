@@ -40,7 +40,6 @@ class BridgeService {
   final InVoidOutJsonDart _isHiveAddedPointer;
   final GoRegisterDart _connectStartListenerPointer;
   final InBoolOutVoidDart _connectPutInputPointer;
-  final InVoidOutJsonDart _flowSignupPointer;
   final InVoidOutJsonDart _flowGetBackupProfilePointer;
 
   static Future<BridgeService> init() async {
@@ -64,9 +63,6 @@ class BridgeService {
     final connectPutInputPointer = nativeLib
         .lookup<NativeFunction<InBoolOutVoidNative>>('BeeConnectPutInput')
         .asFunction<InBoolOutVoidDart>();
-    final flowSignupPointer = nativeLib
-        .lookup<NativeFunction<InVoidOutJsonNative>>('BeeFlowSignup')
-        .asFunction<InVoidOutJsonDart>();
     final flowGetBackupProfilePointer = nativeLib
         .lookup<NativeFunction<InVoidOutJsonNative>>('BeeFlowGetBackupProfile')
         .asFunction<InVoidOutJsonDart>();
@@ -79,7 +75,6 @@ class BridgeService {
       isHiveAddedPointer,
       connectStartListenerPointer,
       connectPutInputPointer,
-      flowSignupPointer,
       flowGetBackupProfilePointer,
     );
   }
@@ -92,7 +87,6 @@ class BridgeService {
       this._isHiveAddedPointer,
       this._connectStartListenerPointer,
       this._connectPutInputPointer,
-      this._flowSignupPointer,
       this._flowGetBackupProfilePointer,
       );
 
@@ -153,8 +147,14 @@ class BridgeService {
     _connectPutInputPointer(approveResult);
   }
 
-  String? beeFlowSignup() {
-    final resultPtr = _flowSignupPointer();
+  Future<String?> beeFlowSignup() async {
+    final resultPtr = await Isolate.run(() {
+      final nativeLib = DynamicLibrary.open("bithive.so");
+      final flowSignupPointer = nativeLib
+          .lookup<NativeFunction<InVoidOutJsonNative>>('BeeFlowSignup')
+          .asFunction<InVoidOutJsonDart>();
+      return flowSignupPointer();
+    });
     return resultPtr == nullptr ? null : resultPtr.toDartString();
   }
 

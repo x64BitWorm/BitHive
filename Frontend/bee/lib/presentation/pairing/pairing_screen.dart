@@ -40,9 +40,7 @@ class _PairingScreenPairing extends State<PairingScreen> {
           context.go("/");
         } else if (state is PairingErrorState) {
           Fluttertoast.showToast(msg: "Error: ${state.message}");
-          setState(() {
-            loading = true;
-          });
+          context.go("/");
         }
       },
       child: Scaffold(
@@ -60,11 +58,27 @@ class _PairingScreenPairing extends State<PairingScreen> {
               Text(
                 'For a secure connection, please ensure your PC displays same emojis -',
               ),
-              SizedBox(height: 30),
+              SizedBox(height: 25),
               Text(
                 emojis,
                 style: TextStyle(fontSize: 36.0),
                 textAlign: .center,
+              ),
+              SizedBox(height: 15),
+              Card(
+                color: Colors.cyan.shade50,
+                elevation: 2.0,
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const [
+                      Text('Is Hive not showing emojis?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                      SizedBox(height: 8),
+                      Text('Make sure you click the "+" in the top right corner in Hive. Then click "Deny" here and try again.'),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),

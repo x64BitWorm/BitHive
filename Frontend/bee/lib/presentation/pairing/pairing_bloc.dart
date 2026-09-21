@@ -18,7 +18,7 @@ class PairingBloc extends Bloc<PairingEvent, PairingState> {
           add(PairingTokenReceivedEvent(token: token));
         }
       });
-      var error = bridgeService.beeFlowSignup();
+      var error = await bridgeService.beeFlowSignup();
       if (error != null) {
         emit(PairingErrorState(message: error));
       }
