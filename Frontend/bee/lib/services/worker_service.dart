@@ -44,7 +44,8 @@ class WorkerService {
           WorkerSetting(
               syncPeriodDays: lastSetting.syncPeriodDays,
               syncLastDate: lastSetting.syncLastDate,
-              attempt: 1
+              attempt: 1,
+              isEnabled: lastSetting.isEnabled,
           )
       );
     }
@@ -75,7 +76,8 @@ class WorkerService {
         WorkerSetting(
             syncPeriodDays: lastSetting.syncPeriodDays,
             syncLastDate: DateTime.now(),
-            attempt: lastSetting.attempt + 1
+            attempt: lastSetting.attempt + 1,
+            isEnabled: lastSetting.isEnabled,
         )
     );
 
@@ -184,6 +186,30 @@ class WorkerService {
     return result == null;
   }
 
+  Future<bool> getWorkerEnabled() async {
+    final lastSetting = await _settingsService.getWorkerSetting();
+    return lastSetting?.isEnabled ?? true;
+  }
+
+  Future<void> setWorkerEnabled(bool isEnabled) async {
+    final lastSetting = await _settingsService.getWorkerSetting();
+    if (lastSetting == null || lastSetting.isEnabled == isEnabled) {
+      return;
+    }
+
+    await rescheduleBackgroundWorker(lastSetting.syncPeriodDays, isEnabled);
+
+    await _settingsService.setWorkerSetting(
+      WorkerSetting(
+        syncPeriodDays: lastSetting.syncPeriodDays,
+        syncLastDate: lastSetting.syncLastDate,
+        attempt: lastSetting.attempt,
+        isEnabled: isEnabled,
+      ),
+    );
+    _logService.log("[Worker] IsEnabled set to $isEnabled");
+  }
+
   Future<void> setSyncPeriod(int days) async {
     if (days < 1 || days > 30) {
       return;
@@ -192,20 +218,34 @@ class WorkerService {
     if (lastSetting?.syncPeriodDays == days) {
       return;
     }
-    await Workmanager().cancelByUniqueName(taskInitialSyncId);
-    await Workmanager().cancelByUniqueName(taskContinuationSyncId);
-    await Workmanager().registerPeriodicTask(
-      taskInitialSyncId,
-      taskInitialSyncId,
-      frequency: Duration(days: days),
-      constraints: Constraints(
-        networkType: NetworkType.unmetered,
-        requiresBatteryNotLow: true,
+
+    var isEnabled = lastSetting?.isEnabled ?? true;
+    await rescheduleBackgroundWorker(days, isEnabled);
+
+    await _settingsService.setWorkerSetting(
+      WorkerSetting(
+          syncPeriodDays: days,
+          syncLastDate: lastSetting?.syncLastDate ?? DateTime(2000),
+          attempt: 0,
+          isEnabled: isEnabled,
       ),
     );
-    await _settingsService.setWorkerSetting(
-      WorkerSetting(syncPeriodDays: days, syncLastDate: lastSetting?.syncLastDate ?? DateTime(2000), attempt: 0),
-    );
     _logService.log("[Worker] Period set to $days days");
+  }
+
+  Future<void> rescheduleBackgroundWorker(int days, bool isEnabled) async {
+    await Workmanager().cancelByUniqueName(taskInitialSyncId);
+    await Workmanager().cancelByUniqueName(taskContinuationSyncId);
+    if (isEnabled) {
+      await Workmanager().registerPeriodicTask(
+        taskInitialSyncId,
+        taskInitialSyncId,
+        frequency: Duration(days: days),
+        constraints: Constraints(
+          networkType: NetworkType.unmetered,
+          requiresBatteryNotLow: true,
+        ),
+      );
+    }
   }
 }

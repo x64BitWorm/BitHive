@@ -1,3 +1,7 @@
-abstract class SettingsState {}
+class SettingsState {
+  final bool backgroundSync;
 
-class SettingsInitialState extends SettingsState {}
+  SettingsState({
+    required this.backgroundSync,
+  });
+}

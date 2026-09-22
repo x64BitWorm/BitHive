@@ -17,7 +17,7 @@ class SettingsScreen extends StatefulWidget {
 }
 
 @Preview(name: 'Settings Screen', size: Size(300, 600))
-Widget SettingsScreenPreview() {
+Widget settingsScreenPreview() {
   return BlocProvider<SettingsBloc>(
     create: (_) => SettingsBloc(),
     child: const SettingsScreen(),
@@ -25,12 +25,18 @@ Widget SettingsScreenPreview() {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  bool _isSwitched = false;
+  @override
+  void initState() {
+    super.initState();
+    context.read<SettingsBloc>().add(SettingsOpenedEvent());
+  }
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<SettingsBloc, SettingsState>(
       builder: (BuildContext context, SettingsState state) {
+        var backgroundSync = state.backgroundSync;
+
         return Scaffold(
           appBar: AppBarWidget(caption: 'Settings'),
           body: Padding(
@@ -39,13 +45,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.start,
               children: [
-                Switch(
-                  value: _isSwitched,
-                  onChanged: (bool value) {
-                    setState(() {
-                      _isSwitched = value;
-                    });
-                  },
+                SwitchListTile(
+                  title: const Text(
+                    'Background Sync',
+                    style: TextStyle(fontSize: 18.0),
+                  ),
+                  value: backgroundSync,
+                  onChanged: (bool value) =>
+                    context.read<SettingsBloc>().add(SettingsBackgroundSyncChangedEvent(enabled: value)),
                 ),
                 Spacer(),
                 Center(
