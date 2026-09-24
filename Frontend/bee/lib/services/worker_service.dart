@@ -9,12 +9,14 @@ import '../models/bridge_models.dart';
 import '../utils/date.dart';
 import 'bridge_service.dart';
 import 'log_service.dart';
+import 'notifications_service.dart';
 
 class WorkerService {
   static const taskInitialSyncId = 'BeeInitialSync';
   static const taskContinuationSyncId = 'BeeContinuationSync';
 
   final BridgeService _bridgeService = getIt<BridgeService>();
+  final NotificationsService _notificationsService = getIt<NotificationsService>();
   final SettingsService _settingsService = getIt<SettingsService>();
   final LogService _logService = getIt<LogService>();
 
@@ -46,6 +48,7 @@ class WorkerService {
               syncLastDate: lastSetting.syncLastDate,
               attempt: 1,
               isEnabled: lastSetting.isEnabled,
+              isNotificationsEnabled: lastSetting.isNotificationsEnabled,
           )
       );
     }
@@ -78,6 +81,7 @@ class WorkerService {
             syncLastDate: DateTime.now(),
             attempt: lastSetting.attempt + 1,
             isEnabled: lastSetting.isEnabled,
+            isNotificationsEnabled: lastSetting.isNotificationsEnabled,
         )
     );
 
@@ -205,6 +209,7 @@ class WorkerService {
         syncLastDate: lastSetting.syncLastDate,
         attempt: lastSetting.attempt,
         isEnabled: isEnabled,
+        isNotificationsEnabled: lastSetting.isNotificationsEnabled,
       ),
     );
     _logService.log("[Worker] IsEnabled set to $isEnabled");
@@ -228,8 +233,11 @@ class WorkerService {
           syncLastDate: lastSetting?.syncLastDate ?? DateTime(2000),
           attempt: 0,
           isEnabled: isEnabled,
+          isNotificationsEnabled: lastSetting?.isNotificationsEnabled ?? false,
       ),
     );
+
+    await _notificationsService.rescheduleNotificationsWorker();
     _logService.log("[Worker] Period set to $days days");
   }
 

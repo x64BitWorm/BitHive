@@ -1,4 +1,5 @@
 import 'package:bit_hive/services/bridge_service.dart';
+import 'package:bit_hive/services/notifications_service.dart';
 import 'package:bit_hive/services/settings_service.dart';
 import 'package:bit_hive/services/worker_service.dart';
 import 'package:flutter/services.dart';
@@ -12,11 +13,13 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   final SettingsService settingsService = getIt<SettingsService>();
   final BridgeService bridgeService = getIt<BridgeService>();
   final WorkerService workerService = getIt<WorkerService>();
+  final NotificationsService notificationsService = getIt<NotificationsService>();
 
-  SettingsBloc() : super(SettingsState(backgroundSync: false)) {
+  SettingsBloc() : super(SettingsState(backgroundSync: false, reminderNotifications: false)) {
     on<SettingsOpenedEvent>((event, emit) async {
       emit(SettingsState(
-          backgroundSync: await workerService.getWorkerEnabled()
+          backgroundSync: await workerService.getWorkerEnabled(),
+        reminderNotifications: await notificationsService.getNotificationsEnabled(),
       ));
     });
 
@@ -29,6 +32,11 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
 
     on<SettingsBackgroundSyncChangedEvent>((event, emit) async {
       await workerService.setWorkerEnabled(event.enabled);
+      add(SettingsOpenedEvent());
+    });
+
+    on<SettingsReminderNotificationsChangedEvent>((event, emit) async {
+      await notificationsService.setNotificationsEnabled(event.enabled);
       add(SettingsOpenedEvent());
     });
   }

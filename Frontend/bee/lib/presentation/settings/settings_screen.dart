@@ -1,9 +1,7 @@
 import 'package:bit_hive/presentation/settings/settings_event.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../widgets/appbar_widget.dart';
 import 'settings_bloc.dart';
@@ -36,6 +34,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return BlocBuilder<SettingsBloc, SettingsState>(
       builder: (BuildContext context, SettingsState state) {
         var backgroundSync = state.backgroundSync;
+        var reminderNotifications = state.reminderNotifications;
 
         return Scaffold(
           appBar: AppBarWidget(caption: 'Settings'),
@@ -53,6 +52,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   value: backgroundSync,
                   onChanged: (bool value) =>
                     context.read<SettingsBloc>().add(SettingsBackgroundSyncChangedEvent(enabled: value)),
+                ),
+                SwitchListTile(
+                  title: const Text(
+                    'Reminder Notifications',
+                    style: TextStyle(fontSize: 18.0),
+                  ),
+                  value: reminderNotifications,
+                  onChanged: (bool value) =>
+                      context.read<SettingsBloc>().add(SettingsReminderNotificationsChangedEvent(enabled: value)),
                 ),
                 Spacer(),
                 Center(

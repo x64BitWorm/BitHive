@@ -35,12 +35,14 @@ class WorkerSetting {
   final DateTime syncLastDate;
   final int attempt;
   final bool isEnabled;
+  final bool isNotificationsEnabled;
 
   WorkerSetting({
     required this.syncPeriodDays,
     required this.syncLastDate,
     required this.attempt,
     required this.isEnabled,
+    required this.isNotificationsEnabled,
   });
 
   Map<String, dynamic> toJson() => {
@@ -48,6 +50,7 @@ class WorkerSetting {
     'syncLastDate': syncLastDate.toIso8601String(),
     'attempt': attempt,
     'isEnabled': isEnabled,
+    'isNotificationsEnabled': isNotificationsEnabled,
   };
 
   factory WorkerSetting.fromJson(Map<String, dynamic> json) {
@@ -56,6 +59,7 @@ class WorkerSetting {
       syncLastDate: DateTime.parse(json['syncLastDate'] as String),
       attempt: (json['attempt'] ?? 0) as int,
       isEnabled: (json['isEnabled'] ?? true) as bool,
+      isNotificationsEnabled: (json['isNotificationsEnabled'] ?? false) as bool,
     );
   }
 }

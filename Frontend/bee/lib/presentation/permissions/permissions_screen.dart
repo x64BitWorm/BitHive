@@ -15,6 +15,7 @@ class PermissionsScreen extends StatefulWidget {
 
 class _PermissionsScreenPairing extends State<PermissionsScreen> {
   bool requestForFiles = false;
+  bool requestForNotifications = false;
 
   @override
   void initState() {
@@ -29,6 +30,7 @@ class _PermissionsScreenPairing extends State<PermissionsScreen> {
         if (state is PermissionsButtonsState) {
           setState(() {
             requestForFiles = state.requestFiles;
+            requestForNotifications = state.requestNotifications;
           });
         } else if (state is PermissionsSplashState) {
           context.go("/");
@@ -44,7 +46,7 @@ class _PermissionsScreenPairing extends State<PermissionsScreen> {
             children: [
               Text('Permissions', style: Theme.of(context).textTheme.bodyLarge),
               Text(
-                'For application to function correctly, permissions to read files and run in the background are required -',
+                'For application to function correctly, permissions to read files, notifications and run in the background are required -',
               ),
               SizedBox(height: 30),
               Padding(
@@ -54,28 +56,38 @@ class _PermissionsScreenPairing extends State<PermissionsScreen> {
                   mainAxisAlignment: .center,
                   children: [
                     if (requestForFiles)
-                      OutlinedButton.icon(
-                        onPressed: () => context.read<PermissionsBloc>().add(
-                          PermissionsFilesRequestedEvent(),
-                        ),
-                        icon: const Icon(Icons.file_open),
-                        iconAlignment: .start,
-                        label: const Text('Grant file permissions'),
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24,
-                            vertical: 16,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
+                      permissionButton(
+                          'Grant files permission', Icons.file_open,
+                              () => context.read<PermissionsBloc>().add(PermissionsFilesRequestedEvent())
+                      ),
+                    if (requestForNotifications)
+                      permissionButton(
+                          'Grant notifications permission', Icons.notifications,
+                              () => context.read<PermissionsBloc>().add(PermissionsNotificationsRequestedEvent())
                       ),
                   ],
                 ),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget permissionButton(String text, IconData icon, void Function()? onPressed) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon),
+      iconAlignment: .start,
+      label: Text(text),
+      style: FilledButton.styleFrom(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 24,
+          vertical: 16,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
         ),
       ),
     );

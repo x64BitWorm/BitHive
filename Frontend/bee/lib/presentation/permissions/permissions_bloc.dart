@@ -11,17 +11,23 @@ class PermissionsBloc extends Bloc<PermissionsEvent, PermissionsState> {
   PermissionsBloc() : super(PermissionsInitState()) {
     on<PermissionsInitEvent>((event, emit) async {
       var permissions = await permissionsService.getGrantedPermissions();
-      if (permissions.hasForFiles) {
+      if (permissions.allPermissionsGranted()) {
         emit(PermissionsSplashState());
       }
 
       emit(PermissionsButtonsState(
         requestFiles: !permissions.hasForFiles,
+        requestNotifications: !permissions.hasForNotifications,
       ));
     });
 
     on<PermissionsFilesRequestedEvent>((event, emit) async {
       await permissionsService.requestFilePermission();
+      add(PermissionsInitEvent());
+    });
+
+    on<PermissionsNotificationsRequestedEvent>((event, emit) async {
+      await permissionsService.requestNotificationPermission();
       add(PermissionsInitEvent());
     });
   }

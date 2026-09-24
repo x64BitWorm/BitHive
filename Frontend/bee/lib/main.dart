@@ -16,6 +16,7 @@ import 'package:bit_hive/presentation/welcome/welcome_bloc.dart';
 import 'package:bit_hive/presentation/welcome/welcome_screen.dart';
 import 'package:bit_hive/services/bridge_service.dart';
 import 'package:bit_hive/services/log_service.dart';
+import 'package:bit_hive/services/notifications_service.dart';
 import 'package:bit_hive/services/permissions_service.dart';
 import 'package:bit_hive/services/settings_service.dart';
 import 'package:bit_hive/services/worker_service.dart';
@@ -36,6 +37,7 @@ Future<void> setupLocator() async {
   getIt.registerSingleton<BridgeService>(await BridgeService.init());
   getIt.registerSingleton<PermissionsService>(await PermissionsService.init());
   getIt.registerSingleton<LogService>(await LogService.init());
+  getIt.registerSingleton<NotificationsService>(await NotificationsService.init());
   getIt.registerSingleton<WorkerService>(await WorkerService.init());
 }
 
@@ -188,12 +190,16 @@ void callbackDispatcher() {
   Workmanager().executeTask((String task, Map<String, dynamic>? inputData) async {
     await setupLocator();
     final workerService = getIt<WorkerService>();
+    final notificationsService = getIt<NotificationsService>();
     switch (task) {
       case WorkerService.taskInitialSyncId:
         await workerService.processInitialSync();
         break;
       case WorkerService.taskContinuationSyncId:
         await workerService.processContinuationSync();
+        break;
+      case NotificationsService.taskNotificationsId:
+        await notificationsService.processNotifications();
         break;
     }
     return true;

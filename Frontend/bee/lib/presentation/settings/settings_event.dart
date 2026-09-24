@@ -11,3 +11,11 @@ class SettingsBackgroundSyncChangedEvent extends SettingsEvent {
     required this.enabled,
   });
 }
+
+class SettingsReminderNotificationsChangedEvent extends SettingsEvent {
+  final bool enabled;
+
+  SettingsReminderNotificationsChangedEvent({
+    required this.enabled,
+  });
+}

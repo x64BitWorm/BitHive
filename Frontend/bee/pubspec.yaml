@@ -47,6 +47,7 @@ dependencies:
   flutter_bloc: ^9.1.1
   permission_handler: ^11.3.1
   bloc_presentation: ^1.1.2+3
+  flutter_local_notifications: ^17.0.0
   workmanager:
     git:
       url: https://github.com/fluttercommunity/flutter_workmanager.git

@@ -19,7 +19,7 @@ class SplashBloc extends Bloc<SplashEvent, SplashState> {
       }
 
       var permissions = await permissionsService.getGrantedPermissions();
-      if (!permissions.hasForFiles) {
+      if (!permissions.allPermissionsGranted()) {
         emit(SplashRoutePermissionsState());
         return;
       }
