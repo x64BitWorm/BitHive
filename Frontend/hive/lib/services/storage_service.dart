@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:bit_hive/services/settings_service.dart';
+import 'package:file_selector/file_selector.dart';
+import 'package:path/path.dart' as p;
 
 import '../main.dart';
 import '../models/storage_models.dart';
@@ -64,5 +66,26 @@ class StorageService {
     }
 
     return false;
+  }
+
+  Future<String?> selectContentRootFolder() async {
+    final settings = await settingsService.getSettings();
+    final path = settings.contentPath;
+    if (path == null || path.isEmpty) {
+      return null;
+    }
+
+    final selectedDirectory = await getDirectoryPath(
+      initialDirectory: path,
+      canCreateDirectories: true,
+      confirmButtonText: 'Select',
+    );
+    if (selectedDirectory == null || !p.equals(p.dirname(selectedDirectory), path)) {
+      return null;
+    }
+
+    final lastFolder = Directory(selectedDirectory).uri.pathSegments
+        .lastWhere((segment) => segment.isNotEmpty);
+    return lastFolder;
   }
 }

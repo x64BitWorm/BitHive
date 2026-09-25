@@ -1,11 +1,13 @@
 import 'package:bit_hive/models/device_settings.dart';
 import 'package:bit_hive/widgets/locations_widget.dart';
+import 'package:bloc_presentation/bloc_presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../widgets/appbar_widget.dart';
 import 'device_settings_bloc.dart';
 import 'device_settings_event.dart';
+import 'device_settings_presentation_event.dart';
 import 'device_settings_state.dart';
 
 class DeviceSettingsScreen extends StatelessWidget {
@@ -16,8 +18,9 @@ class DeviceSettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider<DeviceSettingsBloc>(
-      create: (_) => DeviceSettingsBloc()
-        ..add(DeviceSettingsInitEvent(deviceId: deviceId)),
+      create: (_) =>
+          DeviceSettingsBloc()
+            ..add(DeviceSettingsInitEvent(deviceId: deviceId)),
       child: _DeviceSettingsBody(),
     );
   }
@@ -40,226 +43,255 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<DeviceSettingsBloc, DeviceSettingsState>(
-      listener: (context, state) {
-        if (state is DeviceSettingsDisplayState) {
-          setState(() {
-            _selectedFolders = state.selectedFolders;
-          });
-        } else if (state is DeviceSettingsSavedState ||
-            state is DeviceSettingsKickedState) {
-          Navigator.of(context).pop();
+    return BlocPresentationListener<
+      DeviceSettingsBloc,
+      DeviceSettingsPresentationEvent
+    >(
+      listener: (context, event) {
+        if (event is DeviceSettingsToastPresentationEvent) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(event.message)));
         }
       },
-      builder: (context, state) {
-        if (state is DeviceSettingsLoadingState) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
+      child: BlocConsumer<DeviceSettingsBloc, DeviceSettingsState>(
+        listener: (context, state) {
+          if (state is DeviceSettingsDisplayState) {
+            setState(() {
+              _selectedFolders = state.selectedFolders;
+            });
+          } else if (state is DeviceSettingsSavedState ||
+              state is DeviceSettingsKickedState) {
+            Navigator.of(context).pop();
+          }
+        },
+        builder: (context, state) {
+          if (state is DeviceSettingsLoadingState) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
 
-        if (state is! DeviceSettingsDisplayState) {
-          return const Scaffold(
-            body: Center(child: Text('Device not found')),
-          );
-        }
+          if (state is! DeviceSettingsDisplayState) {
+            return const Scaffold(
+              body: Center(child: Text('Device not found')),
+            );
+          }
 
-        final settings = state.settings;
-        final deviceInfo = state.deviceInfo;
+          final settings = state.settings;
+          final deviceInfo = state.deviceInfo;
 
-        return Scaffold(
-          appBar: AppBarWidget(
-            title: 'Settings for ${deviceInfo.label}',
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.close),
-                color: Colors.white,
-                tooltip: 'Close',
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
-          body: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: FractionallySizedBox(
-              widthFactor: 0.85,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: [
-                  RichText(
-                    text: TextSpan(
-                      style: Theme.of(context).textTheme.bodyMedium,
+          return Scaffold(
+            appBar: AppBarWidget(
+              title: 'Settings for ${deviceInfo.label}',
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  color: Colors.white,
+                  tooltip: 'Close',
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+            body: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: FractionallySizedBox(
+                widthFactor: 0.85,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  children: [
+                    RichText(
+                      text: TextSpan(
+                        style: Theme.of(context).textTheme.bodyMedium,
+                        children: [
+                          const TextSpan(text: 'Added - '),
+                          TextSpan(
+                            text: deviceInfo.firstConnect,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          const TextSpan(text: ', Last sync - '),
+                          TextSpan(
+                            text: deviceInfo.lastConnect,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const TextSpan(text: 'Added - '),
-                        TextSpan(
-                          text: deviceInfo.firstConnect,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.all(10.0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Locations',
+                                  style: TextStyle(fontWeight: FontWeight.w500),
+                                ),
+                                LocationsWidget(
+                                  items: settings.locations,
+                                  initialSelected: state.selectedFolders,
+                                  onSelectionChanged: (selectedFolders) {
+                                    setState(() {
+                                      _selectedFolders = selectedFolders;
+                                    });
+                                  },
+                                ),
+                                Align(
+                                  alignment: Alignment.bottomRight,
+                                  child: Tooltip(
+                                    message:
+                                        'You can change target content folder for this device to another one.\n'
+                                        'For safety reasons, please move content manually if needed',
+                                    child: TextButton(
+                                      onPressed: () => context
+                                          .read<DeviceSettingsBloc>()
+                                          .add(
+                                            DeviceSettingsChangeHiveFolderEvent(),
+                                          ),
+                                      style: TextButton.styleFrom(),
+                                      child: Text(
+                                        'Change folder "${settings.rootFolder}"',
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        const TextSpan(text: ', Last sync - '),
-                        TextSpan(
-                          text: deviceInfo.lastConnect,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.all(10.0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Connection',
+                                  style: TextStyle(fontWeight: FontWeight.w500),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.all(10.0),
+                                  child: Column(
+                                    spacing: 10.0,
+                                    children: [
+                                      DropdownMenu<int>(
+                                        textStyle: Theme.of(
+                                          context,
+                                        ).textTheme.bodyMedium,
+                                        requestFocusOnTap: false,
+                                        enableSearch: false,
+                                        controller: periodController,
+                                        initialSelection: settings.backupPeriod,
+                                        label: const Text('Backup Period'),
+                                        onSelected: (int? value) {
+                                          if (value != null) {
+                                            settings.backupPeriod = value;
+                                          }
+                                        },
+                                        inputDecorationTheme:
+                                            InputDecorationTheme(
+                                              labelStyle: Theme.of(
+                                                context,
+                                              ).textTheme.bodyMedium,
+                                            ),
+                                        dropdownMenuEntries: const [
+                                          DropdownMenuEntry(
+                                            value: 86400000000000,
+                                            label: '1 Day',
+                                          ),
+                                          DropdownMenuEntry(
+                                            value: 259200000000000,
+                                            label: '3 Days',
+                                          ),
+                                          DropdownMenuEntry(
+                                            value: 604800000000000,
+                                            label: '1 Week',
+                                          ),
+                                          DropdownMenuEntry(
+                                            value: 1209600000000000,
+                                            label: '2 Weeks',
+                                          ),
+                                        ],
+                                        expandedInsets: EdgeInsets.zero,
+                                      ),
+                                      DropdownMenu<int>(
+                                        textStyle: Theme.of(
+                                          context,
+                                        ).textTheme.bodyMedium,
+                                        requestFocusOnTap: false,
+                                        enableSearch: false,
+                                        label: const Text('Access Policy'),
+                                        initialSelection: 0,
+                                        inputDecorationTheme:
+                                            InputDecorationTheme(
+                                              labelStyle: Theme.of(
+                                                context,
+                                              ).textTheme.bodyMedium,
+                                            ),
+                                        dropdownMenuEntries: const [
+                                          DropdownMenuEntry(
+                                            value: 0,
+                                            label: 'Only own folders',
+                                          ),
+                                          DropdownMenuEntry(
+                                            value: 1,
+                                            label: 'Another devices folders',
+                                          ),
+                                        ],
+                                        expandedInsets: EdgeInsets.zero,
+                                      ),
+                                      Align(
+                                        alignment: Alignment.bottomRight,
+                                        child: TextButton(
+                                          onPressed: () =>
+                                              _showKickConfirmationDialog(
+                                                context,
+                                                deviceInfo.label,
+                                              ),
+                                          style: TextButton.styleFrom(
+                                            foregroundColor: Colors.red,
+                                          ),
+                                          child: const Text('Kick Device'),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.all(10.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Locations',
-                                style: TextStyle(fontWeight: FontWeight.w500),
-                              ),
-                              SizedBox(
-                                height: 350,
-                                child: SingleChildScrollView(
-                                  child: LocationsWidget(
-                                    items: settings.locations,
-                                    initialSelected: state.selectedFolders,
-                                    onSelectionChanged: (selectedFolders) {
-                                      setState(() {
-                                        _selectedFolders = selectedFolders;
-                                      });
-                                    },
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.all(10.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Connection',
-                                style: TextStyle(fontWeight: FontWeight.w500),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.all(10.0),
-                                child: Column(
-                                  spacing: 10.0,
-                                  children: [
-                                    DropdownMenu<int>(
-                                      textStyle: Theme.of(
-                                        context,
-                                      ).textTheme.bodyMedium,
-                                      requestFocusOnTap: false,
-                                      enableSearch: false,
-                                      controller: periodController,
-                                      initialSelection:
-                                          settings.backupPeriod,
-                                      label: const Text('Backup Period'),
-                                      onSelected: (int? value) {
-                                        if (value != null) {
-                                          settings.backupPeriod = value;
-                                        }
-                                      },
-                                      inputDecorationTheme: InputDecorationTheme(
-                                        labelStyle: Theme.of(
-                                          context,
-                                        ).textTheme.bodyMedium,
-                                      ),
-                                      dropdownMenuEntries: const [
-                                        DropdownMenuEntry(
-                                          value: 86400000000000,
-                                          label: '1 Day',
-                                        ),
-                                        DropdownMenuEntry(
-                                          value: 259200000000000,
-                                          label: '3 Days',
-                                        ),
-                                        DropdownMenuEntry(
-                                          value: 604800000000000,
-                                          label: '1 Week',
-                                        ),
-                                        DropdownMenuEntry(
-                                          value: 1209600000000000,
-                                          label: '2 Weeks',
-                                        ),
-                                      ],
-                                      expandedInsets: EdgeInsets.zero,
-                                    ),
-                                    DropdownMenu<int>(
-                                      textStyle: Theme.of(
-                                        context,
-                                      ).textTheme.bodyMedium,
-                                      requestFocusOnTap: false,
-                                      enableSearch: false,
-                                      label: const Text('Access Policy'),
-                                      initialSelection: 0,
-                                      inputDecorationTheme: InputDecorationTheme(
-                                        labelStyle: Theme.of(
-                                          context,
-                                        ).textTheme.bodyMedium,
-                                      ),
-                                      dropdownMenuEntries: const [
-                                        DropdownMenuEntry(
-                                          value: 0,
-                                          label: 'Only own folders',
-                                        ),
-                                        DropdownMenuEntry(
-                                          value: 1,
-                                          label: 'Another devices folders',
-                                        ),
-                                      ],
-                                      expandedInsets: EdgeInsets.zero,
-                                    ),
-                                    Align(
-                                      alignment: Alignment.bottomRight,
-                                      child: TextButton(
-                                        onPressed: () =>
-                                            _showKickConfirmationDialog(
-                                                context, deviceInfo.label),
-                                        style: TextButton.styleFrom(
-                                          foregroundColor: Colors.red,
-                                        ),
-                                        child: const Text('Kick Device'),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          floatingActionButton: SizedBox(
-            width: 60,
-            height: 60,
-            child: FloatingActionButton(
-              onPressed: () {
-                settings.locations = _selectedFolders;
-                context
-                    .read<DeviceSettingsBloc>()
-                    .add(DeviceSettingsSaveEvent(
+            floatingActionButton: SizedBox(
+              width: 60,
+              height: 60,
+              child: FloatingActionButton(
+                onPressed: () {
+                  settings.locations = _selectedFolders;
+                  context.read<DeviceSettingsBloc>().add(
+                    DeviceSettingsSaveEvent(
                       locations: _selectedFolders,
                       backupPeriod: settings.backupPeriod,
-                    ));
-              },
-              tooltip: 'Save',
-              child: const Icon(Icons.done, size: 40),
+                    ),
+                  );
+                },
+                tooltip: 'Save',
+                child: const Icon(Icons.done, size: 40),
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -271,8 +303,8 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
           title: const Text('Kick Device'),
           content: Text(
             'Are you sure you want to kick "$deviceLabel"?\n'
-                'This device will lose access to the backup storage.\n'
-                'Backed up files will not be deleted.',
+            'This device will lose access to the backup storage.\n'
+            'Backed up files will not be deleted.',
           ),
           actions: [
             TextButton(
@@ -282,13 +314,11 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
             FilledButton(
               onPressed: () {
                 Navigator.pop(context);
-                context
-                    .read<DeviceSettingsBloc>()
-                    .add(DeviceSettingsKickEvent());
+                context.read<DeviceSettingsBloc>().add(
+                  DeviceSettingsKickEvent(),
+                );
               },
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.red,
-              ),
+              style: FilledButton.styleFrom(backgroundColor: Colors.red),
               child: const Text('Kick'),
             ),
           ],

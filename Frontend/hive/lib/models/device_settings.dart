@@ -1,8 +1,9 @@
 class DeviceSettings {
+  String rootFolder;
   int backupPeriod;
   List<FolderBinding> locations;
 
-  DeviceSettings({required this.backupPeriod, required this.locations});
+  DeviceSettings({required this.rootFolder, required this.backupPeriod, required this.locations});
 }
 
 class FolderBinding {

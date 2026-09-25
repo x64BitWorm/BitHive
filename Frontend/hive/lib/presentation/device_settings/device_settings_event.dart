@@ -19,3 +19,5 @@ class DeviceSettingsSaveEvent extends DeviceSettingsEvent {
 }
 
 class DeviceSettingsKickEvent extends DeviceSettingsEvent {}
+
+class DeviceSettingsChangeHiveFolderEvent extends DeviceSettingsEvent {}

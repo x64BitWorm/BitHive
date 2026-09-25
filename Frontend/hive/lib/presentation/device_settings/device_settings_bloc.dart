@@ -1,19 +1,25 @@
 import 'package:bit_hive/services/bridge_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:bloc_presentation/bloc_presentation.dart';
 
 import '../../main.dart';
 import '../../models/bridge_models.dart';
 import '../../models/device_settings.dart';
 import '../../models/device_short_info.dart';
+import '../../services/storage_service.dart';
 import '../../utils/datetime.dart';
 import 'device_settings_event.dart';
+import 'device_settings_presentation_event.dart';
 import 'device_settings_state.dart';
 
-class DeviceSettingsBloc extends Bloc<DeviceSettingsEvent, DeviceSettingsState> {
+class DeviceSettingsBloc extends Bloc<DeviceSettingsEvent, DeviceSettingsState>
+    with BlocPresentationMixin<DeviceSettingsState, DeviceSettingsPresentationEvent>{
   final BridgeService bridgeService = getIt<BridgeService>();
+  final StorageService storageService = getIt<StorageService>();
 
   int? _currentDeviceId;
   String? _currentRootFolder;
+  BackupSettings? _settings;
 
   DeviceSettingsBloc() : super(DeviceSettingsInitialState()) {
     on<DeviceSettingsInitEvent>((event, emit) async {
@@ -30,9 +36,9 @@ class DeviceSettingsBloc extends Bloc<DeviceSettingsEvent, DeviceSettingsState> 
         return;
       }
 
-      final parsed = device.parsedBackupSettings;
+      _settings = device.parsedBackupSettings;
       _currentDeviceId = device.id;
-      _currentRootFolder = device.name;
+      _currentRootFolder = _settings?.rootFolder ?? device.name;
 
       final allLocations = <FolderBinding>[
         FolderBinding(id: 1, dir: 'Photos', type: 'internal-photos'),
@@ -41,12 +47,13 @@ class DeviceSettingsBloc extends Bloc<DeviceSettingsEvent, DeviceSettingsState> 
       ];
 
       final selectedFolders = allLocations
-          .where((f) => parsed?.backupPaths.any((p) => p.type == f.type) ?? false)
+          .where((f) => _settings?.backupPaths.any((p) => p.type == f.type) ?? false)
           .toList();
 
       emit(DeviceSettingsDisplayState(
         settings: DeviceSettings(
-          backupPeriod: parsed?.backupPeriod ?? 604800000000000,
+          rootFolder: _settings?.rootFolder ?? "empty",
+          backupPeriod: _settings?.backupPeriod ?? 604800000000000,
           locations: allLocations,
         ),
         deviceInfo: DeviceShortInfo(
@@ -90,6 +97,32 @@ class DeviceSettingsBloc extends Bloc<DeviceSettingsEvent, DeviceSettingsState> 
     on<DeviceSettingsKickEvent>((event, emit) async {
       // TODO: kick device via bridge service
       emit(DeviceSettingsKickedState());
+    });
+
+    on<DeviceSettingsChangeHiveFolderEvent>((event, emit) async {
+      final currentDeviceId = _currentDeviceId;
+      final settings = _settings;
+      if (currentDeviceId == null || settings == null) {
+        return;
+      }
+
+      var folder = await storageService.selectContentRootFolder();
+      if (folder == null) {
+        emitPresentation(DeviceSettingsToastPresentationEvent(message: 'Selected folder has to be within content root folder'));
+        return;
+      }
+
+      bridgeService.hiveUpdateDeviceSettings(
+        HiveUpdateDeviceSettingsIn(
+          id: currentDeviceId,
+          settings: BackupSettings(
+              rootFolder: folder,
+              backupPeriod: settings.backupPeriod,
+              backupPaths: settings.backupPaths,
+          ),
+        ),
+      );
+      add(DeviceSettingsInitEvent(deviceId: currentDeviceId));
     });
   }
 }
