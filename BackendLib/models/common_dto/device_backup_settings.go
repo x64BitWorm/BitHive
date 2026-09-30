@@ -6,6 +6,12 @@ import (
 	"time"
 )
 
+type DevicePermissions uint
+
+const (
+	PermReadAllDevicesContent DevicePermissions = 1 << iota
+)
+
 type BackupSettingsRule struct {
 	Dir string // photos
 	BindPath

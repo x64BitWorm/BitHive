@@ -34,6 +34,8 @@ class _DeviceSettingsBody extends StatefulWidget {
 class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
   final TextEditingController periodController = TextEditingController();
   List<FolderBinding> _selectedFolders = [];
+  String _deviceName = "";
+  int _permissions = 0;
 
   @override
   void dispose() {
@@ -59,6 +61,8 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
           if (state is DeviceSettingsDisplayState) {
             setState(() {
               _selectedFolders = state.selectedFolders;
+              _deviceName = state.deviceInfo.name;
+              _permissions = state.deviceInfo.permissions;
             });
           } else if (state is DeviceSettingsSavedState ||
               state is DeviceSettingsKickedState) {
@@ -83,7 +87,7 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
 
           return Scaffold(
             appBar: AppBarWidget(
-              title: 'Settings for ${deviceInfo.label}',
+              title: 'Device Settings',
               actions: [
                 IconButton(
                   icon: const Icon(Icons.close),
@@ -171,7 +175,7 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Connection',
+                                  'General',
                                   style: TextStyle(fontWeight: FontWeight.w500),
                                 ),
                                 Padding(
@@ -179,6 +183,19 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                                   child: Column(
                                     spacing: 10.0,
                                     children: [
+                                      TextFormField(
+                                        initialValue: _deviceName,
+                                        decoration: InputDecoration(
+                                          labelText: 'Device Name',
+                                          labelStyle: Theme.of(context,).textTheme.bodyMedium,
+                                        ),
+                                        style: Theme.of(context,).textTheme.bodyMedium,
+                                        onChanged: (value) => {
+                                          setState(() {
+                                            _deviceName = value;
+                                          }),
+                                        },
+                                      ),
                                       DropdownMenu<int>(
                                         textStyle: Theme.of(
                                           context,
@@ -219,31 +236,21 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                                         ],
                                         expandedInsets: EdgeInsets.zero,
                                       ),
-                                      DropdownMenu<int>(
-                                        textStyle: Theme.of(
-                                          context,
-                                        ).textTheme.bodyMedium,
-                                        requestFocusOnTap: false,
-                                        enableSearch: false,
-                                        label: const Text('Access Policy'),
-                                        initialSelection: 0,
-                                        inputDecorationTheme:
-                                            InputDecorationTheme(
-                                              labelStyle: Theme.of(
-                                                context,
-                                              ).textTheme.bodyMedium,
-                                            ),
-                                        dropdownMenuEntries: const [
-                                          DropdownMenuEntry(
-                                            value: 0,
-                                            label: 'Only own folders',
+                                      CheckboxListTile(
+                                        value: (_permissions & 1) != 0,
+                                        onChanged: (bool? value) {
+                                          setState(() {
+                                            _permissions = _permissions & ~1 | (value == true ? 1 : 0);
+                                          });
+                                        },
+                                        title: Tooltip(
+                                          message:
+                                          'You will be able to view backed-up data from all connected devices on this device',
+                                          child: Text(
+                                            "Full content access",
+                                            style: Theme.of(context,).textTheme.bodyMedium,
                                           ),
-                                          DropdownMenuEntry(
-                                            value: 1,
-                                            label: 'Another devices folders',
-                                          ),
-                                        ],
-                                        expandedInsets: EdgeInsets.zero,
+                                        ),
                                       ),
                                       Align(
                                         alignment: Alignment.bottomRight,
@@ -251,7 +258,7 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                                           onPressed: () =>
                                               _showKickConfirmationDialog(
                                                 context,
-                                                deviceInfo.label,
+                                                deviceInfo.name,
                                               ),
                                           style: TextButton.styleFrom(
                                             foregroundColor: Colors.red,
@@ -282,6 +289,8 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                     DeviceSettingsSaveEvent(
                       locations: _selectedFolders,
                       backupPeriod: settings.backupPeriod,
+                      name: _deviceName,
+                      permissions: _permissions,
                     ),
                   );
                 },
@@ -295,9 +304,9 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
     );
   }
 
-  void _showKickConfirmationDialog(BuildContext context, String deviceLabel) {
+  void _showKickConfirmationDialog(BuildContext ctx, String deviceLabel) {
     showDialog(
-      context: context,
+      context: ctx,
       builder: (BuildContext context) {
         return AlertDialog(
           title: const Text('Kick Device'),
@@ -308,13 +317,13 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(ctx),
               child: const Text('Cancel'),
             ),
             FilledButton(
               onPressed: () {
-                Navigator.pop(context);
-                context.read<DeviceSettingsBloc>().add(
+                Navigator.pop(ctx);
+                ctx.read<DeviceSettingsBloc>().add(
                   DeviceSettingsKickEvent(),
                 );
               },

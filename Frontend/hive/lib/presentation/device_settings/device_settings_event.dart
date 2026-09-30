@@ -11,10 +11,14 @@ class DeviceSettingsInitEvent extends DeviceSettingsEvent {
 class DeviceSettingsSaveEvent extends DeviceSettingsEvent {
   final List<FolderBinding> locations;
   final int backupPeriod;
+  final String name;
+  final int permissions;
 
   DeviceSettingsSaveEvent({
     required this.locations,
     required this.backupPeriod,
+    required this.name,
+    required this.permissions,
   });
 }
 

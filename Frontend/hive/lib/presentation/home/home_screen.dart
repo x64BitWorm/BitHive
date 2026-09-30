@@ -247,7 +247,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
                         crossAxisAlignment: .start,
                         children: [
                           Text(
-                            item.label,
+                            item.name,
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,

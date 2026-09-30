@@ -143,7 +143,12 @@ func HiveUpdateDeviceSettings(in *C.char) *C.char {
 	}
 	err = hive.Db.SaveDeviceBackupSettings(dto.DeviceId, saveDeviceDto)
 	if err != nil {
-		return C.CString(fmt.Errorf("update settings: %w", err).Error())
+		return C.CString(fmt.Errorf("update backup settings: %w", err).Error())
+	}
+
+	err = hive.Db.SaveDeviceGeneralSettings(dto.DeviceId, dto.Name, common_dto.DevicePermissions(dto.Permissions))
+	if err != nil {
+		return C.CString(fmt.Errorf("update general settings: %w", err).Error())
 	}
 
 	return nil
@@ -161,6 +166,27 @@ func HiveStop() *C.char {
 	}
 
 	hive = nil
+	return nil
+}
+
+//export HiveSignoutDevice
+func HiveSignoutDevice(in *C.char) *C.char {
+	var dto bridge.HiveSignoutDeviceIn
+
+	if hive == nil {
+		return C.CString("hive not running")
+	}
+
+	err := json.Unmarshal([]byte(C.GoString(in)), &dto)
+	if err != nil {
+		return C.CString(fmt.Errorf("unmarshall: %w", err).Error())
+	}
+
+	err = hive.Db.DeleteDevice(dto.DeviceId)
+	if err != nil {
+		return C.CString(fmt.Errorf("deleting device: %w", err).Error())
+	}
+
 	return nil
 }
 

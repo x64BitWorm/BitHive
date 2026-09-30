@@ -48,12 +48,16 @@ class HiveListDevicesOut {
 class HiveUpdateDeviceSettingsIn {
   final int id;
   final BackupSettings settings;
+  final String name;
+  final int permissions;
 
-  HiveUpdateDeviceSettingsIn({required this.id, required this.settings});
+  HiveUpdateDeviceSettingsIn({required this.id, required this.settings, required this.name, required this.permissions});
 
   Map<String, dynamic> toJson() => {
     'deviceId': id,
     'settings': settings.toJson(),
+    'name': name,
+    'permissions': permissions,
   };
 }
 
@@ -63,6 +67,7 @@ class HiveDevice {
   final DateTime? lastUploadedAt;
   final DateTime createdAt;
   final String? backupSettings;
+  final int permissions;
 
   HiveDevice({
     required this.id,
@@ -70,6 +75,7 @@ class HiveDevice {
     this.lastUploadedAt,
     required this.createdAt,
     this.backupSettings,
+    required this.permissions,
   });
 
   factory HiveDevice.fromJson(Map<String, dynamic> json) {
@@ -79,6 +85,7 @@ class HiveDevice {
       lastUploadedAt: json['LastUploadedAt'] == null ? null : DateTime.parse(json['LastUploadedAt'] as String),
       createdAt: DateTime.parse(json['CreatedAt'] as String),
       backupSettings: json['BackupSettings'] as String?,
+      permissions: json['Permissions'] as int,
     );
   }
 
@@ -145,4 +152,14 @@ class BackupSettings {
           .toList(),
     );
   }
+}
+
+class HiveSignoutDeviceIn {
+  final int id;
+
+  HiveSignoutDeviceIn({required this.id});
+
+  Map<String, dynamic> toJson() => {
+    'deviceId': id,
+  };
 }

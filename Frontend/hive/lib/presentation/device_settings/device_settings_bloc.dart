@@ -19,6 +19,7 @@ class DeviceSettingsBloc extends Bloc<DeviceSettingsEvent, DeviceSettingsState>
 
   int? _currentDeviceId;
   String? _currentRootFolder;
+  HiveDevice? _device;
   BackupSettings? _settings;
 
   DeviceSettingsBloc() : super(DeviceSettingsInitialState()) {
@@ -36,6 +37,7 @@ class DeviceSettingsBloc extends Bloc<DeviceSettingsEvent, DeviceSettingsState>
         return;
       }
 
+      _device = device;
       _settings = device.parsedBackupSettings;
       _currentDeviceId = device.id;
       _currentRootFolder = _settings?.rootFolder ?? device.name;
@@ -57,10 +59,11 @@ class DeviceSettingsBloc extends Bloc<DeviceSettingsEvent, DeviceSettingsState>
           locations: allLocations,
         ),
         deviceInfo: DeviceShortInfo(
-          label: device.name,
+          name: device.name,
           id: device.id,
           lastConnect: diffFromNow(device.lastUploadedAt),
           firstConnect: device.createdAt.toString(),
+          permissions: device.permissions,
         ),
         selectedFolders: selectedFolders,
       ));
@@ -70,6 +73,11 @@ class DeviceSettingsBloc extends Bloc<DeviceSettingsEvent, DeviceSettingsState>
       final deviceId = _currentDeviceId;
       if (deviceId == null) {
         emit(DeviceSettingsInitialState());
+        return;
+      }
+
+      if (event.name.trim().isEmpty) {
+        emitPresentation(DeviceSettingsToastPresentationEvent(message: 'Device name cannot be empty'));
         return;
       }
 
@@ -89,20 +97,31 @@ class DeviceSettingsBloc extends Bloc<DeviceSettingsEvent, DeviceSettingsState>
         HiveUpdateDeviceSettingsIn(
           id: deviceId,
           settings: backupSettings,
+          name: event.name,
+          permissions: event.permissions,
         ),
       );
       emit(DeviceSettingsSavedState());
     });
 
     on<DeviceSettingsKickEvent>((event, emit) async {
-      // TODO: kick device via bridge service
+      final deviceId = _currentDeviceId;
+      if (deviceId == null) {
+        return;
+      }
+      final error = bridgeService.hiveSignoutDevice(HiveSignoutDeviceIn(id: deviceId));
+      if (error != null) {
+        emitPresentation(DeviceSettingsToastPresentationEvent(message: error));
+        return;
+      }
       emit(DeviceSettingsKickedState());
     });
 
     on<DeviceSettingsChangeHiveFolderEvent>((event, emit) async {
       final currentDeviceId = _currentDeviceId;
+      final device = _device;
       final settings = _settings;
-      if (currentDeviceId == null || settings == null) {
+      if (currentDeviceId == null || settings == null || device == null) {
         return;
       }
 
@@ -120,6 +139,8 @@ class DeviceSettingsBloc extends Bloc<DeviceSettingsEvent, DeviceSettingsState>
               backupPeriod: settings.backupPeriod,
               backupPaths: settings.backupPaths,
           ),
+          name: device.name,
+          permissions: device.permissions,
         ),
       );
       add(DeviceSettingsInitEvent(deviceId: currentDeviceId));

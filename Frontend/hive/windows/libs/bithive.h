@@ -92,6 +92,7 @@ extern char* HiveStart(char* in);
 extern char* HiveListDevices(void);
 extern char* HiveUpdateDeviceSettings(char* in);
 extern char* HiveStop(void);
+extern char* HiveSignoutDevice(char* in);
 extern void NewDeviceStartListener(DartCallback cb);
 extern void NewDevicePutInput(char result);
 extern void NewDeviceStopListener(void);

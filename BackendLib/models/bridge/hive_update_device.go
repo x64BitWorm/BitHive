@@ -3,8 +3,10 @@ package bridge
 import "time"
 
 type HiveUpdateDeviceIn struct {
-	DeviceId int                      `json:"deviceId"`
-	Settings HiveDeviceBackupSettings `json:"settings"`
+	DeviceId    int                      `json:"deviceId"`
+	Settings    HiveDeviceBackupSettings `json:"settings"`
+	Name        string                   `json:"name"`
+	Permissions uint                     `json:"permissions"`
 }
 
 type HiveDeviceBackupSettings struct {

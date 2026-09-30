@@ -35,6 +35,7 @@ class BridgeService {
   final InVoidOutVoidDart _newDeviceStopListener;
   final InJsonOutErrorDart _hiveUpdateDeviceSettings;
   final InVoidOutJsonDart _hiveStopPointer;
+  final InJsonOutErrorDart _hiveSignoutDevicePointer;
 
   static Future<BridgeService> init() async {
     final nativeLib = DynamicLibrary.open("bithive.dll");
@@ -62,6 +63,9 @@ class BridgeService {
     final hiveStopPointer = nativeLib
         .lookup<NativeFunction<InVoidOutJsonNative>>('HiveStop')
         .asFunction<InVoidOutJsonDart>();
+    final hiveSignoutDevicePointer = nativeLib
+        .lookup<NativeFunction<InJsonOutErrorNative>>('HiveSignoutDevice')
+        .asFunction<InJsonOutErrorDart>();
     return BridgeService._(
       getHiveStatusPointer,
       hiveStartPointer,
@@ -71,6 +75,7 @@ class BridgeService {
       newDeviceStopListener,
       hiveUpdateDeviceSettings,
       hiveStopPointer,
+      hiveSignoutDevicePointer,
     );
   }
 
@@ -83,6 +88,7 @@ class BridgeService {
       this._newDeviceStopListener,
       this._hiveUpdateDeviceSettings,
       this._hiveStopPointer,
+      this._hiveSignoutDevicePointer,
       );
 
   Future<String?> hiveEnsureStarted() async {
@@ -154,6 +160,12 @@ class BridgeService {
   String? hiveUpdateDeviceSettings(HiveUpdateDeviceSettingsIn dto) {
     final dtoJson = serialize(dto, dto.toJson);
     final resultPtr = _hiveUpdateDeviceSettings(dtoJson.toNativeUtf8());
+    return resultPtr == nullptr ? null : resultPtr.toDartString();
+  }
+
+  String? hiveSignoutDevice(HiveSignoutDeviceIn dto) {
+    final dtoJson = serialize(dto, dto.toJson);
+    final resultPtr = _hiveSignoutDevicePointer(dtoJson.toNativeUtf8());
     return resultPtr == nullptr ? null : resultPtr.toDartString();
   }
 

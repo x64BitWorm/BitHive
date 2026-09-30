@@ -18,6 +18,7 @@ type Device struct {
 	BackupSettings *string
 	LastUploadedAt *time.Time
 	CreatedAt      time.Time
+	Permissions    uint
 }
 
 type HiveStorage struct {
@@ -46,7 +47,8 @@ func NewHiveStorage(dbFile string) *HiveStorage {
         token TEXT NOT NULL UNIQUE,
 		backup_settings TEXT,
 		last_uploaded_at DATETIME,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+		permissions INTEGER (4) DEFAULT (0) NOT NULL
     );
     
     CREATE INDEX IF NOT EXISTS idx_devices_token ON devices(token);
@@ -73,7 +75,7 @@ func (hs *HiveStorage) loadCacheFromDB() error {
 	hs.mu.Lock()
 	defer hs.mu.Unlock()
 
-	query := `SELECT id, name, token, backup_settings, last_uploaded_at, created_at FROM devices`
+	query := `SELECT id, name, token, backup_settings, last_uploaded_at, created_at, permissions FROM devices`
 	rows, err := hs.db.Query(query)
 	if err != nil {
 		return err
@@ -84,7 +86,7 @@ func (hs *HiveStorage) loadCacheFromDB() error {
 	newCache2 := make(map[int]Device)
 	for rows.Next() {
 		var dev Device
-		err := rows.Scan(&dev.ID, &dev.Name, &dev.Token, &dev.BackupSettings, &dev.LastUploadedAt, &dev.CreatedAt)
+		err := rows.Scan(&dev.ID, &dev.Name, &dev.Token, &dev.BackupSettings, &dev.LastUploadedAt, &dev.CreatedAt, &dev.Permissions)
 		if err != nil {
 			return err
 		}
@@ -111,6 +113,7 @@ func (hs *HiveStorage) ListDevices() map[int]Device {
 			CreatedAt:      dev.CreatedAt,
 			LastUploadedAt: dev.LastUploadedAt,
 			BackupSettings: dev.BackupSettings,
+			Permissions:    dev.Permissions,
 		}
 	}
 	return result
@@ -130,6 +133,24 @@ func (hs *HiveStorage) GetDeviceBackupSettings(id int) (*common_dto.DeviceBackup
 	}
 
 	return nil, fmt.Errorf("device not found")
+}
+
+func (hs *HiveStorage) SaveDeviceGeneralSettings(id int, name string, permissions common_dto.DevicePermissions) error {
+	if _, ok := hs.idToDevice[id]; ok {
+		query := `UPDATE devices SET name = ?, permissions = ? WHERE id = ?`
+		_, err := hs.db.Exec(query, name, permissions, id)
+		if err != nil {
+			return err
+		}
+
+		if err = hs.loadCacheFromDB(); err != nil {
+			panic("Cannot load cache: " + err.Error())
+		}
+
+		return nil
+	}
+
+	return fmt.Errorf("device not found")
 }
 
 func (hs *HiveStorage) SaveDeviceBackupSettings(id int, settings *common_dto.DeviceBackupSettings) error {

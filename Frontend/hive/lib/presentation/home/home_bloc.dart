@@ -34,10 +34,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       emit(HomeInitialState(
         devices: listResult.devices.map((it) {
           return DeviceShortInfo(
-            label: it.name,
+            name: it.name,
             id: it.id,
             lastConnect: diffFromNow(it.lastUploadedAt),
             firstConnect: it.createdAt.toString(),
+            permissions: it.permissions,
           );
         }).toList(),
         sizeGb: storageStatus?.sizeGb ?? 0,
