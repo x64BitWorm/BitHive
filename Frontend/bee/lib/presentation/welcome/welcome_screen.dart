@@ -30,8 +30,17 @@ Widget welcomeScreenPreview() {
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
+  final TextEditingController _controller = TextEditingController(text: "");
+
   String label = "";
   bool loading = false;
+  bool showAddressInputField = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +55,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           if (state.found) {
             context.go("/pairing");
           } else {
+            showAddressInputField = true;
             Fluttertoast.showToast(msg: "Unable to find Hive in the same network");
           }
           setState(() {
@@ -64,6 +74,31 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               Text('Welcome to BitHive!',
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
+              if (showAddressInputField)
+                Center(
+                  child: Card(
+                    margin: EdgeInsets.all(16.0),
+                    child: Column(
+                      children: [
+                        Text('Do you have a specific address or domain? Enter it here',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        TextField(
+                          decoration: InputDecoration(
+                            labelText: 'IP / Domain',
+                            labelStyle: Theme.of(context).textTheme.bodyMedium,
+                            prefixIcon: Icon(Icons.router_outlined),
+                          ),
+                          style: Theme.of(context).textTheme.bodyMedium,
+                          controller: _controller,
+                        )
+                      ].map((widget) => Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: widget,
+                      )).toList(),
+                    ),
+                  ),
+                ),
               RichText(
                 text: TextSpan(
                   style: Theme.of(context).textTheme.bodyMedium,
@@ -108,13 +143,18 @@ If you already setup a Hive -
                   if (loading) {
                     return;
                   }
-                  context.read<WelcomeBloc>().add(WelcomeConnectToHiveEvent());
+                  context.read<WelcomeBloc>().add(WelcomeConnectToHiveEvent(
+                      address: _controller.text,
+                  ));
                 },
                 icon: loading
-                  ? const SizedBox(
+                  ? SizedBox(
                         width: 20,
                         height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2)
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Theme.of(context).colorScheme.inversePrimary,
+                        ),
                     )
                   : const Icon(Icons.arrow_forward),
                 iconAlignment: IconAlignment.end,

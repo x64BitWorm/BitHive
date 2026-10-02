@@ -25,7 +25,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState>
 
   HomeBloc() : super(HomeInitState()) {
     on<HomeInitEvent>((event, emit) async {
-      var isHostDetected = (await bridgeService.beeIsHostDetected()).active;
+      var isHostDetected = (await bridgeService.beeIsHostDetected(IsHostDetectedIn())).active;
       if (isHostDetected) {
         final profile = await bridgeService.beeFlowGetBackupProfile();
         if (profile.error?.error == null) {

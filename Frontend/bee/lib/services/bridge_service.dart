@@ -124,13 +124,14 @@ class BridgeService {
     return deserialize<GeneralStatusOut>(result, GeneralStatusOut.fromJson);
   }
 
-  Future<GeneralStatusOut> beeIsHostDetected() async {
+  Future<GeneralStatusOut> beeIsHostDetected(IsHostDetectedIn dto) async {
     final result = await Isolate.run(() {
+      final dtoJson = serialize(dto, dto.toJson);
       final nativeLib = DynamicLibrary.open("bithive.so");
       final isHostDetectedPointer = nativeLib
-          .lookup<NativeFunction<InVoidOutJsonNative>>('BeeIsHostDetected')
-          .asFunction<InVoidOutJsonDart>();
-      final resultPtr = isHostDetectedPointer();
+          .lookup<NativeFunction<InJsonOutJsonNative>>('BeeIsHostDetected')
+          .asFunction<InJsonOutJsonDart>();
+      final resultPtr = isHostDetectedPointer(dtoJson.toNativeUtf8());
       return resultPtr.toDartString();
     });
     return deserialize<GeneralStatusOut>(result, GeneralStatusOut.fromJson);

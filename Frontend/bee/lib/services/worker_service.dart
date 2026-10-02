@@ -85,7 +85,7 @@ class WorkerService {
         )
     );
 
-    var isHostDetected = (await _bridgeService.beeIsHostDetected()).active;
+    var isHostDetected = (await _bridgeService.beeIsHostDetected(IsHostDetectedIn())).active;
     if (!isHostDetected) {
       _logService.log("[Worker] Skip, host not detected");
       return;
@@ -136,7 +136,7 @@ class WorkerService {
   Future<bool> processInstantSync(void Function(SyncProcessingStateOut) ?onMessage) async {
     _logService.log("[Instant] Sync started");
 
-    var isHostDetected = (await _bridgeService.beeIsHostDetected()).active;
+    var isHostDetected = (await _bridgeService.beeIsHostDetected(IsHostDetectedIn())).active;
     if (!isHostDetected) {
       _logService.log("[Instant] Skip, host not detected");
       return false;

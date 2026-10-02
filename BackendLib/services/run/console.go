@@ -131,7 +131,7 @@ func ConsoleWrapper() {
 		if err != nil {
 			panic("client crashed: " + err.Error())
 		}
-		if !bee.DetectHostAddress() {
+		if !bee.DetectHostAddress(nil) {
 			panic("hive could not be found")
 		}
 		bee.RegisterSignupCallback(beeSignupCallback)

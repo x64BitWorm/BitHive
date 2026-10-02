@@ -69,9 +69,18 @@ func (bm *BeeManager) RegisterSignalCallback(callback func(signal messages.Signa
 	}
 }
 
-func (bm *BeeManager) DetectHostAddress() bool {
+func (bm *BeeManager) DetectHostAddress(forceAddress *string) bool {
+	if forceAddress != nil {
+		if bm.tryPing(fmt.Sprintf("%s:%d", *forceAddress, bm.config.Port)) {
+			bm.hiveAddress = utils.Ptr(fmt.Sprintf("%s:%d", *forceAddress, bm.config.Port))
+			return true
+		}
+
+		return false
+	}
+
 	if hiveAddress, ok := bm.db.GetSetting(mbm.SettingHiveAddress); ok {
-		if bm.tryPing(hiveAddress) {
+		if bm.tryPing(fmt.Sprintf("%s:%d", hiveAddress, bm.config.Port)) {
 			bm.hiveAddress = utils.Ptr(fmt.Sprintf("%s:%d", hiveAddress, bm.config.Port))
 			return true
 		}
@@ -139,6 +148,9 @@ func (bm *BeeManager) tryPing(address string) bool {
 	err = cw.Write(1, &messages.InitialHello{
 		ProcessorSlug: "Ping",
 	})
+	if err != nil {
+		return false
+	}
 
 	msg, err := cw.Read(1, messages.MsgTypeStatusFlag)
 	if err != nil {

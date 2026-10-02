@@ -254,3 +254,11 @@ class SyncTreeOut {
     );
   }
 }
+
+class IsHostDetectedIn {
+  final String? address;
+
+  IsHostDetectedIn({this.address});
+
+  Map<String, dynamic> toJson() => {'address': address};
+}

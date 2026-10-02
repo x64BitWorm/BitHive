@@ -281,13 +281,20 @@ func BeeIsHiveAdded() *C.char {
 }
 
 //export BeeIsHostDetected
-func BeeIsHostDetected() *C.char {
+func BeeIsHostDetected(in *C.char) *C.char {
+	var dto bridge.BeeIsHostDetectedIn
+
+	err := json.Unmarshal([]byte(C.GoString(in)), &dto)
+	if err != nil {
+		return C.CString(fmt.Errorf("unmarshall: %w", err).Error())
+	}
+
 	if bee == nil {
 		return C.CString("not running")
 	}
 
 	var result bridge.GeneralStatusOut
-	result.Active = bee.DetectHostAddress()
+	result.Active = bee.DetectHostAddress(dto.Address)
 
 	jsonData, err := json.Marshal(result)
 	if err != nil {
