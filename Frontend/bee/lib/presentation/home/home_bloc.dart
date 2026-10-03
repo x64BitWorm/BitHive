@@ -88,7 +88,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState>
       void processProgressChange(SyncProcessingStateOut message) async {
         if (message.progress != null) {
           emit((state as HomeSetItemsState).copyWith(progressBlock: ProgressBlock(
-            title: 'Syncing now... (${message.progress!.files}/${message.progress!.filesTotal})',
+            title: 'Syncing now...\n${message.progress!.files}/${message.progress!.filesTotal} (${bytesToHumanReadableSize(message.progress!.size)})',
             value: message.progress!.files,
             maxValue: message.progress!.filesTotal,
           )));

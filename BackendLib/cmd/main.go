@@ -387,8 +387,11 @@ func BeeFlowSyncStart(in *C.char) *C.char {
 	syncState.Mu.Unlock()
 
 	notifyFunc := func(message bridge.SyncStatusMessage) {
+		syncState.Mu.Lock()
 		syncState.OutState.Progress.Files = message.Files
 		syncState.OutState.Progress.FilesTotal = message.FilesTotal
+		syncState.OutState.Progress.Size = message.Size
+		syncState.Mu.Unlock()
 	}
 
 	if bee == nil {
@@ -415,6 +418,7 @@ func BeeFlowSyncStart(in *C.char) *C.char {
 	syncState.OutState.Result = &bridge.SyncTreeOut{}
 	go func() {
 		uploadedFiles, err = bee.FlowUploadFiles(ctx, outboxFiles.Files, notifyFunc)
+		syncState.Mu.Lock()
 		if err != nil {
 			syncState.OutState.Result.ErrorOut = bridge.ErrorOut{
 				Error: utils.Ptr(fmt.Errorf("error while uploading files: %w", err).Error()),
@@ -431,7 +435,6 @@ func BeeFlowSyncStart(in *C.char) *C.char {
 				}
 			}
 		}
-		syncState.Mu.Lock()
 		syncState.SyncFlowCancel()
 		syncState.SyncFlowCancel = nil
 		syncState.InProgress = false
@@ -446,9 +449,8 @@ func BeeFlowSyncStart(in *C.char) *C.char {
 func BeeFlowSyncStatus() *C.char {
 	var result bee_manager_models.SyncProcessingStateOut
 	syncState.Mu.Lock()
-	if syncState.InProgress {
-		result.Progress = syncState.OutState.Progress
-	} else {
+	result.Progress = syncState.OutState.Progress
+	if !syncState.InProgress {
 		result.Result = syncState.OutState.Result
 	}
 	syncState.Mu.Unlock()

@@ -181,16 +181,19 @@ class SyncProcessingStateOut {
 class SyncStatusMessage {
   final int files;
   final int filesTotal;
+  final int size;
 
   SyncStatusMessage({
     required this.files,
     required this.filesTotal,
+    required this.size,
   });
 
   factory SyncStatusMessage.fromJson(Map<String, dynamic> json) {
     return SyncStatusMessage(
       files: json['files'] as int,
       filesTotal: json['filesTotal'] as int,
+      size: json['size'] as int,
     );
   }
 }

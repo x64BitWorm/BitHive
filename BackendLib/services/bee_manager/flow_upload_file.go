@@ -36,6 +36,7 @@ func (bm *BeeManager) FlowUploadFiles(ctx context.Context, files []common_dto.Un
 	}()
 
 	result := make([]common_dto.UnifiedFileInfo, 0, len(files))
+	var uploadedSize int64 = 0
 	var resultMtx sync.Mutex
 
 	var eg errgroup.Group
@@ -72,10 +73,12 @@ func (bm *BeeManager) FlowUploadFiles(ctx context.Context, files []common_dto.Un
 
 				resultMtx.Lock()
 				result = append(result, *uploadedFile)
+				uploadedSize += uploadedFile.Size
 				if onMessage != nil {
 					onMessage(bridge.SyncStatusMessage{
 						Files:      len(result),
 						FilesTotal: len(files),
+						Size:       uploadedSize,
 					})
 				}
 				resultMtx.Unlock()

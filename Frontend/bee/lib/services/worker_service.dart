@@ -7,6 +7,7 @@ import 'package:workmanager/workmanager.dart';
 import '../main.dart';
 import '../models/bridge_models.dart';
 import '../utils/date.dart';
+import '../utils/files.dart';
 import 'bridge_service.dart';
 import 'log_service.dart';
 import 'notifications_service.dart';
@@ -105,11 +106,24 @@ class WorkerService {
       return;
     }
 
+    var counterHelper = SyncFilesCounterHelper();
+    Future<void> timerCallback(Timer timer) async {
+      final result = await _bridgeService.beeFlowSyncStatus();
+      if (result.progress != null) {
+        var (count, size) = counterHelper.getDiff(result.progress!.files, result.progress!.size);
+        if (count > 0) {
+          await _settingsService.updateSyncStatus(count, size);
+        }
+      }
+    }
+    var timer = Timer.periodic(const Duration(seconds: 5), timerCallback);
+
     _logService.log("[Worker] Waiting to finish...");
     error = await _bridgeService.beeFlowSyncWait();
+    await timerCallback(timer);
+    timer.cancel();
     if (error != null) {
       _logService.log("[Worker] Fail, '$error'");
-      return;
     }
 
     var result = (await _bridgeService.beeFlowSyncStatus()).result;
@@ -117,14 +131,10 @@ class WorkerService {
       _logService.log("[Worker] Result is null");
       return;
     }
-
-    if (result.files != null) {
-      var addedSize = 0;
-      for (var file in result.files!) {
-        addedSize += file.size;
-      }
-      await _settingsService.updateSyncStatus(result.files!.length, addedSize);
+    if (result.error?.error != null) {
+      _logService.log("[Worker] Result error = ${result.error?.error}");
     }
+    await _settingsService.updateSyncStatus(0, 0);
 
     _logService.log("[Worker] Processed ${result.files?.length} files, ${result.getTotalSize() / (1024 * 1024)} mb");
     if (result.filesLeft == 0) {
@@ -154,12 +164,23 @@ class WorkerService {
       return false;
     }
 
-    var timer = Timer.periodic(const Duration(seconds: 3), (Timer timer) async {
-      var result = await _bridgeService.beeFlowSyncStatus();
-      onMessage?.call(result);
-    });
+    var counterHelper = SyncFilesCounterHelper();
+    Future<void> timerCallback(Timer timer) async {
+      final result = await _bridgeService.beeFlowSyncStatus();
+      if (result.progress != null) {
+        var (count, size) = counterHelper.getDiff(result.progress!.files, result.progress!.size);
+        if (count > 0) {
+          await _settingsService.updateSyncStatus(count, size);
+        }
+      }
+      if (result.result == null) {
+        onMessage?.call(result);
+      }
+    }
+    var timer = Timer.periodic(const Duration(seconds: 3), timerCallback);
 
     error = await _bridgeService.beeFlowSyncWait();
+    await timerCallback(timer);
     timer.cancel();
     if (error != null) {
       _logService.log("[Instant] Fail, '$error'");
@@ -171,14 +192,10 @@ class WorkerService {
       _logService.log("[Instant] Result is null");
       return false;
     }
-
-    if (result.files != null) {
-      var addedSize = 0;
-      for (var file in result.files!) {
-        addedSize += file.size;
-      }
-      await _settingsService.updateSyncStatus(result.files!.length, addedSize);
+    if (result.error?.error != null) {
+      _logService.log("[Instant] Result error = ${result.error?.error}");
     }
+    await _settingsService.updateSyncStatus(0, 0);
 
     _logService.log("[Instant] Processed ${result.files?.length} files, ${result.getTotalSize() / (1024 * 1024)} mb");
     return true;

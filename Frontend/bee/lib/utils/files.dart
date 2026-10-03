@@ -45,3 +45,15 @@ String bytesToHumanReadableSize(int bytes) {
 
   return '${size.toStringAsFixed(1)}${units[unitIndex]}';
 }
+
+class SyncFilesCounterHelper {
+  var lastFilesCount = 0;
+  var lastFilesSize = 0;
+
+  (int count, int size) getDiff(int filesCount, int filesSize) {
+    var result = (filesCount - lastFilesCount, filesSize - lastFilesSize);
+    lastFilesCount = filesCount;
+    lastFilesSize = filesSize;
+    return result;
+  }
+}
