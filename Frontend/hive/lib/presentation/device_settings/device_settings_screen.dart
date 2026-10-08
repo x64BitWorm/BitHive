@@ -60,7 +60,7 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
         listener: (context, state) {
           if (state is DeviceSettingsDisplayState) {
             setState(() {
-              _selectedFolders = state.selectedFolders;
+              _selectedFolders = state.settings.locations;
               _deviceName = state.deviceInfo.name;
               _permissions = state.deviceInfo.permissions;
             });
@@ -123,157 +123,161 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.all(10.0),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Locations',
-                                  style: TextStyle(fontWeight: FontWeight.w500),
-                                ),
-                                LocationsWidget(
-                                  items: settings.locations,
-                                  initialSelected: state.selectedFolders,
-                                  onSelectionChanged: (selectedFolders) {
-                                    setState(() {
-                                      _selectedFolders = selectedFolders;
-                                    });
-                                  },
-                                ),
-                                Align(
-                                  alignment: Alignment.bottomRight,
-                                  child: Tooltip(
-                                    message:
-                                        'You can change target content folder for this device to another one.\n'
-                                        'For safety reasons, please move content manually if needed',
-                                    child: TextButton(
-                                      onPressed: () => context
-                                          .read<DeviceSettingsBloc>()
-                                          .add(
-                                            DeviceSettingsChangeHiveFolderEvent(),
-                                          ),
-                                      style: TextButton.styleFrom(),
-                                      child: Text(
-                                        'Change folder "${settings.rootFolder}"',
+                    Expanded(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.all(10.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Locations',
+                                    style: TextStyle(fontWeight: FontWeight.w500),
+                                  ),
+                                  Expanded(
+                                    child: LocationsWidget(
+                                      basicItems: settings.basicItems,
+                                      initialSelected: _selectedFolders,
+                                      onSelectionChanged: (selectedFolders) {
+                                        setState(() {
+                                          _selectedFolders = selectedFolders;
+                                        });
+                                      },
+                                    ),
+                                  ),
+                                  Align(
+                                    alignment: Alignment.bottomRight,
+                                    child: Tooltip(
+                                      message:
+                                      'You can change target content folder for this device to another one.\n'
+                                          'For safety reasons, please move content manually if needed',
+                                      child: TextButton(
+                                        onPressed: () => context
+                                            .read<DeviceSettingsBloc>()
+                                            .add(
+                                          DeviceSettingsChangeHiveFolderEvent(),
+                                        ),
+                                        style: TextButton.styleFrom(),
+                                        child: Text(
+                                          'Change backup folder "${settings.rootFolder}"',
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.all(10.0),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'General',
-                                  style: TextStyle(fontWeight: FontWeight.w500),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.all(10.0),
-                                  child: Column(
-                                    spacing: 10.0,
-                                    children: [
-                                      TextFormField(
-                                        initialValue: _deviceName,
-                                        decoration: InputDecoration(
-                                          labelText: 'Device Name',
-                                          labelStyle: Theme.of(context,).textTheme.bodyMedium,
-                                        ),
-                                        style: Theme.of(context,).textTheme.bodyMedium,
-                                        onChanged: (value) => {
-                                          setState(() {
-                                            _deviceName = value;
-                                          }),
-                                        },
-                                      ),
-                                      DropdownMenu<int>(
-                                        textStyle: Theme.of(
-                                          context,
-                                        ).textTheme.bodyMedium,
-                                        requestFocusOnTap: false,
-                                        enableSearch: false,
-                                        controller: periodController,
-                                        initialSelection: settings.backupPeriod,
-                                        label: const Text('Backup Period'),
-                                        onSelected: (int? value) {
-                                          if (value != null) {
-                                            settings.backupPeriod = value;
-                                          }
-                                        },
-                                        inputDecorationTheme:
-                                            InputDecorationTheme(
-                                              labelStyle: Theme.of(
-                                                context,
-                                              ).textTheme.bodyMedium,
-                                            ),
-                                        dropdownMenuEntries: const [
-                                          DropdownMenuEntry(
-                                            value: 86400000000000,
-                                            label: '1 Day',
-                                          ),
-                                          DropdownMenuEntry(
-                                            value: 259200000000000,
-                                            label: '3 Days',
-                                          ),
-                                          DropdownMenuEntry(
-                                            value: 604800000000000,
-                                            label: '1 Week',
-                                          ),
-                                          DropdownMenuEntry(
-                                            value: 1209600000000000,
-                                            label: '2 Weeks',
-                                          ),
-                                        ],
-                                        expandedInsets: EdgeInsets.zero,
-                                      ),
-                                      CheckboxListTile(
-                                        value: (_permissions & 1) != 0,
-                                        onChanged: (bool? value) {
-                                          setState(() {
-                                            _permissions = _permissions & ~1 | (value == true ? 1 : 0);
-                                          });
-                                        },
-                                        title: Tooltip(
-                                          message:
-                                          'You will be able to view backed-up data from all connected devices on this device',
-                                          child: Text(
-                                            "Full content access",
-                                            style: Theme.of(context,).textTheme.bodyMedium,
-                                          ),
-                                        ),
-                                      ),
-                                      Align(
-                                        alignment: Alignment.bottomRight,
-                                        child: TextButton(
-                                          onPressed: () =>
-                                              _showKickConfirmationDialog(
-                                                context,
-                                                deviceInfo.name,
-                                              ),
-                                          style: TextButton.styleFrom(
-                                            foregroundColor: Colors.red,
-                                          ),
-                                          child: const Text('Kick Device'),
-                                        ),
-                                      ),
-                                    ],
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.all(10.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'General',
+                                    style: TextStyle(fontWeight: FontWeight.w500),
                                   ),
-                                ),
-                              ],
+                                  Padding(
+                                    padding: const EdgeInsets.all(10.0),
+                                    child: Column(
+                                      spacing: 10.0,
+                                      children: [
+                                        TextFormField(
+                                          initialValue: _deviceName,
+                                          decoration: InputDecoration(
+                                            labelText: 'Device Name',
+                                            labelStyle: Theme.of(context,).textTheme.bodyMedium,
+                                          ),
+                                          style: Theme.of(context,).textTheme.bodyMedium,
+                                          onChanged: (value) => {
+                                            setState(() {
+                                              _deviceName = value;
+                                            }),
+                                          },
+                                        ),
+                                        DropdownMenu<int>(
+                                          textStyle: Theme.of(
+                                            context,
+                                          ).textTheme.bodyMedium,
+                                          requestFocusOnTap: false,
+                                          enableSearch: false,
+                                          controller: periodController,
+                                          initialSelection: settings.backupPeriod,
+                                          label: const Text('Backup Period'),
+                                          onSelected: (int? value) {
+                                            if (value != null) {
+                                              settings.backupPeriod = value;
+                                            }
+                                          },
+                                          inputDecorationTheme:
+                                          InputDecorationTheme(
+                                            labelStyle: Theme.of(
+                                              context,
+                                            ).textTheme.bodyMedium,
+                                          ),
+                                          dropdownMenuEntries: const [
+                                            DropdownMenuEntry(
+                                              value: 86400000000000,
+                                              label: '1 Day',
+                                            ),
+                                            DropdownMenuEntry(
+                                              value: 259200000000000,
+                                              label: '3 Days',
+                                            ),
+                                            DropdownMenuEntry(
+                                              value: 604800000000000,
+                                              label: '1 Week',
+                                            ),
+                                            DropdownMenuEntry(
+                                              value: 1209600000000000,
+                                              label: '2 Weeks',
+                                            ),
+                                          ],
+                                          expandedInsets: EdgeInsets.zero,
+                                        ),
+                                        CheckboxListTile(
+                                          value: (_permissions & 1) != 0,
+                                          onChanged: (bool? value) {
+                                            setState(() {
+                                              _permissions = _permissions & ~1 | (value == true ? 1 : 0);
+                                            });
+                                          },
+                                          title: Tooltip(
+                                            message:
+                                            'You will be able to view backed-up data from all connected devices on this device',
+                                            child: Text(
+                                              "Full content access",
+                                              style: Theme.of(context,).textTheme.bodyMedium,
+                                            ),
+                                          ),
+                                        ),
+                                        Align(
+                                          alignment: Alignment.bottomRight,
+                                          child: TextButton(
+                                            onPressed: () =>
+                                                _showKickConfirmationDialog(
+                                                  context,
+                                                  deviceInfo.name,
+                                                ),
+                                            style: TextButton.styleFrom(
+                                              foregroundColor: Colors.red,
+                                            ),
+                                            child: const Text('Kick Device'),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),

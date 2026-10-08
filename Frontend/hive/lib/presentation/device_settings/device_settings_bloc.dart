@@ -42,21 +42,22 @@ class DeviceSettingsBloc extends Bloc<DeviceSettingsEvent, DeviceSettingsState>
       _currentDeviceId = device.id;
       _currentRootFolder = _settings?.rootFolder ?? device.name;
 
-      final allLocations = <FolderBinding>[
-        FolderBinding(id: 1, dir: 'Photos', type: 'internal-photos'),
-        FolderBinding(id: 2, dir: 'Documents', type: 'internal-documents'),
-        FolderBinding(id: 3, dir: 'Downloads', type: 'internal-downloads'),
+      final basicItems = <FolderBinding>[
+        FolderBinding.create(dir: 'Photos', type: 'internal-photos', value: ''),
+        FolderBinding.create(dir: 'Documents', type: 'internal-documents', value: ''),
+        FolderBinding.create(dir: 'Downloads', type: 'internal-downloads', value: ''),
       ];
 
-      final selectedFolders = allLocations
-          .where((f) => _settings?.backupPaths.any((p) => p.type == f.type) ?? false)
-          .toList();
+      final locations = _settings?.backupPaths
+          .map((l) => FolderBinding.create(dir: l.dir, type: l.type, value: l.value))
+          .toList() ?? [];
 
       emit(DeviceSettingsDisplayState(
         settings: DeviceSettings(
           rootFolder: _settings?.rootFolder ?? "empty",
           backupPeriod: _settings?.backupPeriod ?? 604800000000000,
-          locations: allLocations,
+          basicItems: basicItems,
+          locations: locations,
         ),
         deviceInfo: DeviceShortInfo(
           name: device.name,
@@ -65,7 +66,6 @@ class DeviceSettingsBloc extends Bloc<DeviceSettingsEvent, DeviceSettingsState>
           firstConnect: device.createdAt.toString(),
           permissions: device.permissions,
         ),
-        selectedFolders: selectedFolders,
       ));
     });
 

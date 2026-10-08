@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"time"
 )
 
 type TlsClient struct {
@@ -39,7 +40,11 @@ func (ts *TlsClient) Connect(ipPort string, insecure bool) (net.Conn, *x509.Cert
 		ServerName:         "localhost",
 	}
 
-	conn, err := tls.Dial("tcp", ipPort, config)
+	dialer := &net.Dialer{
+		Timeout: 3 * time.Second,
+	}
+
+	conn, err := tls.DialWithDialer(dialer, "tcp", ipPort, config)
 	if err != nil {
 		return nil, nil, err
 	}

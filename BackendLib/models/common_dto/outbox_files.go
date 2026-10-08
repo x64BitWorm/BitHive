@@ -6,10 +6,14 @@ import (
 )
 
 const (
-	FileTypePath          = "path"
-	FileTypeInternalPhoto = "internal-photos"
+	FileTypePath              = "path"
+	FileTypeInternalPhoto     = "internal-photos"
+	FileTypeInternalDocuments = "internal-documents"
+	FileTypeInternalDownload  = "internal-downloads"
 
-	FileTypeInternalPhotoAndroidPath = "/storage/emulated/0/DCIM/Camera/"
+	FileTypeInternalPhotoAndroidPath     = "/storage/emulated/0/DCIM/Camera/"
+	FileTypeInternalDocumentsAndroidPath = "/storage/emulated/0/Documents/"
+	FileTypeInternalDownloadAndroidPath  = "/storage/emulated/0/Download/"
 )
 
 type OutboxFiles struct {
@@ -35,6 +39,10 @@ func (uf *UnifiedFile) GetAbsolutePath() *string {
 	switch uf.Type {
 	case FileTypeInternalPhoto:
 		return utils.Ptr(filepath.Join(FileTypeInternalPhotoAndroidPath, uf.Value))
+	case FileTypeInternalDocuments:
+		return utils.Ptr(filepath.Join(FileTypeInternalDocumentsAndroidPath, uf.Value))
+	case FileTypeInternalDownload:
+		return utils.Ptr(filepath.Join(FileTypeInternalDownloadAndroidPath, uf.Value))
 	case FileTypePath:
 		return &uf.Value
 	}
@@ -45,6 +53,10 @@ func (uf *BindPath) GetAbsolutePath() *string {
 	switch uf.Type {
 	case FileTypeInternalPhoto:
 		return utils.Ptr(filepath.Join(FileTypeInternalPhotoAndroidPath))
+	case FileTypeInternalDocuments:
+		return utils.Ptr(filepath.Join(FileTypeInternalDocumentsAndroidPath))
+	case FileTypeInternalDownload:
+		return utils.Ptr(filepath.Join(FileTypeInternalDownloadAndroidPath))
 	case FileTypePath:
 		return &uf.Value
 	}

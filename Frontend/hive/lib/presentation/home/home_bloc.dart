@@ -1,6 +1,6 @@
-
 import 'package:bit_hive/services/bridge_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:collection/collection.dart';
 
 import '../../main.dart';
 import '../../models/device_short_info.dart';
@@ -32,7 +32,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       final storageStatus = await storageService.getStatus();
       final isWritable = bridgeService.hiveEnsureIsWritable();
       emit(HomeInitialState(
-        devices: listResult.devices.map((it) {
+        devices: listResult.devices.sortedBy((it) => it.name).map((it) {
           return DeviceShortInfo(
             name: it.name,
             id: it.id,

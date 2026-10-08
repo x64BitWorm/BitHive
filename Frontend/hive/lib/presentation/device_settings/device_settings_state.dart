@@ -10,12 +10,10 @@ class DeviceSettingsLoadingState extends DeviceSettingsState {}
 class DeviceSettingsDisplayState extends DeviceSettingsState {
   final DeviceSettings settings;
   final DeviceShortInfo deviceInfo;
-  final List<FolderBinding> selectedFolders;
 
   DeviceSettingsDisplayState({
     required this.settings,
     required this.deviceInfo,
-    required this.selectedFolders,
   });
 }
 

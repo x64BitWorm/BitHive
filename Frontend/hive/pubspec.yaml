@@ -51,6 +51,7 @@ dependencies:
   disks_desktop: ^1.0.1
   path_provider: ^2.1.2
   launch_at_startup: ^0.5.1
+  uuid: ^4.4.0
 
   path: any
   network_info_plus: ^7.0.0
