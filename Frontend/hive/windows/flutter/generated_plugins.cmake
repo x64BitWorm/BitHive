@@ -6,6 +6,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   disk_space_2
   disks_desktop
   file_selector_windows
+  restart_app
   screen_retriever
   tray_manager
   window_manager

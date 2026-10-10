@@ -153,7 +153,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
           icon: Icon(Icons.settings),
           color: Colors.white,
           tooltip: 'Settings',
-          onPressed: null,
+          onPressed: () => context.push("/settings"),
         ),
         IconButton(
           icon: Icon(Icons.help_outline),

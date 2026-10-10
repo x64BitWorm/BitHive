@@ -57,6 +57,7 @@ dependencies:
   network_info_plus: ^7.0.0
   file_selector: ^1.1.0
   bloc_presentation: ^1.1.2+3
+  restart_app: ^1.10.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

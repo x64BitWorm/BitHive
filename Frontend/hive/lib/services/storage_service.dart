@@ -88,4 +88,20 @@ class StorageService {
         .lastWhere((segment) => segment.isNotEmpty);
     return lastFolder;
   }
+
+  Future<String?> selectFolder() async {
+    final settings = await settingsService.getSettings();
+    final path = settings.contentPath;
+    if (path == null || path.isEmpty) {
+      return null;
+    }
+
+    final selectedDirectory = await getDirectoryPath(
+      initialDirectory: path,
+      canCreateDirectories: true,
+      confirmButtonText: 'Select',
+    );
+
+    return selectedDirectory;
+  }
 }

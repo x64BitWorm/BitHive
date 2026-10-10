@@ -8,6 +8,8 @@ import 'package:bit_hive/presentation/help/help_screen.dart';
 import 'package:bit_hive/presentation/home/home_bloc.dart';
 import 'package:bit_hive/presentation/home/home_screen.dart';
 import 'package:bit_hive/presentation/add_device/add_device_screen.dart';
+import 'package:bit_hive/presentation/settings/settings_bloc.dart';
+import 'package:bit_hive/presentation/settings/settings_screen.dart';
 import 'package:bit_hive/presentation/splash/splash_bloc.dart';
 import 'package:bit_hive/presentation/splash/splash_screen.dart';
 import 'package:bit_hive/presentation/welcome/welcome_bloc.dart';
@@ -155,6 +157,16 @@ class _MyAppState extends State<MyApp> with WindowListener, TrayListener {
             return BlocProvider(
               create: (context) => HelpBloc(),
               child: HelpScreen(),
+            );
+          },
+        ),
+        GoRoute(
+          path: '/settings',
+          name: 'settings',
+          builder: (context, state) {
+            return BlocProvider(
+              create: (context) => SettingsBloc(),
+              child: SettingsScreen(),
             );
           },
         ),
