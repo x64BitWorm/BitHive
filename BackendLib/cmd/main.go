@@ -17,6 +17,7 @@ import (
 	bee_manager_models "unilib/models/bee_manager"
 	"unilib/models/bridge"
 	"unilib/models/common_dto"
+	"unilib/models/messages"
 	"unilib/network"
 	"unilib/services"
 	"unilib/services/bee_manager"
@@ -69,6 +70,7 @@ func HiveStart(in *C.char) *C.char {
 	hive, err = hive_manager.NewHiveManager(&models.HiveConfig[hive_manager.ProcessorContext]{
 		WorkingPath:     dto.WorkingPath,
 		ContentPath:     dto.ContentPath,
+		UploadBlocked:   dto.UploadBlocked,
 		ListenInterface: dto.ListenInterface,
 		ListenPort:      int16(dto.ListenPort),
 		Processors: []network.Processor[hive_manager.ProcessorContext]{
@@ -336,7 +338,7 @@ func BeeFlowSignup() *C.char {
 //export BeeFlowGetBackupProfile
 func BeeFlowGetBackupProfile() *C.char {
 	var result bridge.GetBackupProfileOut
-	var profile *common_dto.DeviceBackupSettings
+	var profile *messages.DeviceBackupSettingsMsg
 	var err error
 
 	if bee == nil {
@@ -358,6 +360,7 @@ func BeeFlowGetBackupProfile() *C.char {
 				Value: path.Value,
 			}
 		}
+		result.UploadBlocked = profile.UploadBlocked
 	}
 
 BeeGetBackupProfileExit:
@@ -372,7 +375,7 @@ BeeGetBackupProfileExit:
 //export BeeFlowSyncStart
 func BeeFlowSyncStart(in *C.char) *C.char {
 	var dto bridge.SyncTreeIn
-	var profile *common_dto.DeviceBackupSettings
+	var profile *messages.DeviceBackupSettingsMsg
 	var outboxFiles *common_dto.OutboxFiles
 	var uploadedFiles []common_dto.UnifiedFileInfo
 	var ctx context.Context
@@ -408,7 +411,7 @@ func BeeFlowSyncStart(in *C.char) *C.char {
 		return C.CString(fmt.Errorf("unable to retrieve backup profile: %w", err).Error())
 	}
 
-	outboxFiles, err = bee.FlowGetGetDiffTree(profile)
+	outboxFiles, err = bee.FlowGetGetDiffTree(&profile.DeviceBackupSettings)
 	if err != nil {
 		return C.CString(fmt.Errorf("unable to retrieve diff tree: %w", err).Error())
 	}

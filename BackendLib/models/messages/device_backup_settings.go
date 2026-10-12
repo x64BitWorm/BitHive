@@ -3,6 +3,7 @@ package messages
 import "unilib/models/common_dto"
 
 type DeviceBackupSettingsMsg struct {
+	UploadBlocked bool
 	common_dto.DeviceBackupSettings
 }
 

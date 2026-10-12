@@ -9,8 +9,9 @@ const (
 )
 
 type HiveConfig[T any] struct {
-	WorkingPath string
-	ContentPath string
+	WorkingPath   string
+	ContentPath   string
+	UploadBlocked bool
 
 	ListenInterface string
 	ListenPort      int16

@@ -14,24 +14,18 @@ import 'home_event.dart';
 import 'home_state.dart';
 
 class HomeScreen extends StatefulWidget {
-  late int sizeGb;
-  late int filesCount;
-  late List<DeviceShortInfo> devices;
-  late bool isWritable;
-
-  HomeScreen({
-    super.key,
-    required this.devices,
-    required this.sizeGb,
-    required this.filesCount,
-    required this.isWritable,
-  });
+  HomeScreen({super.key});
 
   @override
   State<StatefulWidget> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> with RouteAware {
+  int sizeGb = 0;
+  int filesCount = 0;
+  List<DeviceShortInfo> devices = [];
+  bool isWritable = true;
+
   @override
   void initState() {
     super.initState();
@@ -63,10 +57,10 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
         listener: (context, state) {
           if (state is HomeInitialState) {
             setState(() {
-              widget.devices = state.devices;
-              widget.sizeGb = state.sizeGb;
-              widget.filesCount = state.filesCount;
-              widget.isWritable = state.isWritable;
+              devices = state.devices;
+              sizeGb = state.sizeGb;
+              filesCount = state.filesCount;
+              isWritable = state.isWritable;
             });
           } else if (state is HomeErrorState) {
             showErrorDialog(
@@ -79,7 +73,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
             context.push('/add-device');
           }
         },
-        child: widget.devices.isEmpty
+        child: devices.isEmpty
             ? _buildEmptyDeviceList()
             : Padding(
                 padding: const EdgeInsets.all(16.0),
@@ -89,7 +83,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.start,
                     children: [
-                      if (!widget.isWritable)
+                      if (!isWritable)
                         WarningBlockWidget(
                           icon: Icons.sd_storage_outlined,
                           labelText: 'Content storage device is unavailable',
@@ -102,17 +96,17 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
                           children: [
                             const TextSpan(text: 'Content Size - '),
                             TextSpan(
-                              text: widget.sizeGb.toString(),
+                              text: sizeGb.toString(),
                               style: const TextStyle(fontWeight: FontWeight.bold),
                             ),
                             const TextSpan(text: ' Gb, Files - '),
                             TextSpan(
-                              text: widget.filesCount.toString(),
+                              text: filesCount.toString(),
                               style: const TextStyle(fontWeight: FontWeight.bold),
                             ),
                             const TextSpan(text: ', Devices - '),
                             TextSpan(
-                              text: widget.devices.length.toString(),
+                              text: devices.length.toString(),
                               style: const TextStyle(fontWeight: FontWeight.bold),
                             ),
                           ],
@@ -213,9 +207,9 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
                 mainAxisSpacing: 12,
                 childAspectRatio: 2.5,
               ),
-              itemCount: widget.devices.length,
+              itemCount: devices.length,
               itemBuilder: (context, index) {
-                return _buildCard(widget.devices[index]);
+                return _buildCard(devices[index]);
               },
             ),
           ),

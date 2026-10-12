@@ -119,12 +119,14 @@ class GetBackupProfileOut {
   final String rootFolder;
   final int backupPeriod;
   final List<BackupSettingsRuleOut> backupPaths;
+  final bool uploadBlocked;
   final ErrorOut? error;
 
   GetBackupProfileOut({
     required this.rootFolder,
     required this.backupPeriod,
     required this.backupPaths,
+    required this.uploadBlocked,
     this.error,
   });
 
@@ -132,6 +134,7 @@ class GetBackupProfileOut {
     'rootFolder': rootFolder,
     'backupPeriod': backupPeriod,
     'backupPaths': backupPaths.map((p) => p.toJson()).toList(),
+    'uploadBlocked': uploadBlocked,
     'error': error?.toJson(),
   };
 
@@ -142,6 +145,7 @@ class GetBackupProfileOut {
       backupPaths: (json['backupPaths'] as List<dynamic>)
           .map((e) => BackupSettingsRuleOut.fromJson(e as Map<String, dynamic>))
           .toList(),
+      uploadBlocked: json['uploadBlocked'] as bool? ?? false,
       error: json['error'] != null
           ? ErrorOut.fromJson(json['error'] as Map<String, dynamic>)
           : null,

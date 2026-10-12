@@ -168,7 +168,7 @@ func ConsoleWrapper() {
 						println("ERR:", err.Error())
 						continue
 					}
-					outboxFiles, err := bee.FlowGetGetDiffTree(profile)
+					outboxFiles, err := bee.FlowGetGetDiffTree(&profile.DeviceBackupSettings)
 					if err != nil {
 						println("ERR:", err.Error())
 						continue
@@ -182,7 +182,7 @@ func ConsoleWrapper() {
 						println("ERR:", err.Error())
 						continue
 					}
-					outboxFiles, err := bee.FlowGetGetDiffTree(profile)
+					outboxFiles, err := bee.FlowGetGetDiffTree(&profile.DeviceBackupSettings)
 					if err != nil {
 						println("ERR:", err.Error())
 						continue

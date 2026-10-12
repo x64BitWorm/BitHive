@@ -100,6 +100,12 @@ class WorkerService {
       await setSyncPeriod(profile.backupPeriod ~/ dayInNanos);
     }
 
+    if (profile.uploadBlocked) {
+      _logService.log("[Worker] Start fail - uploadBlocked");
+      await Workmanager().cancelByUniqueName(taskContinuationSyncId);
+      return;
+    }
+
     var error = await _bridgeService.beeFlowSyncStart(SyncTreeIn(deadlineSeconds: 9 * 60));
     if (error != null) {
       _logService.log("[Worker] Start fail, '$error'");
@@ -155,6 +161,11 @@ class WorkerService {
     final profile = await _bridgeService.beeFlowGetBackupProfile();
     if (profile.error?.error != null) {
       _logService.log("[Instant] Skip, profile error '${profile.error?.error}'");
+      return false;
+    }
+
+    if (profile.uploadBlocked) {
+      _logService.log("[Instant] Start fail - uploadBlocked");
       return false;
     }
 

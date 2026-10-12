@@ -2,11 +2,10 @@ package bee_manager
 
 import (
 	"fmt"
-	"unilib/models/common_dto"
 	"unilib/models/messages"
 )
 
-func (bm *BeeManager) FlowGetBackupProfile() (*common_dto.DeviceBackupSettings, error) {
+func (bm *BeeManager) FlowGetBackupProfile() (*messages.DeviceBackupSettingsMsg, error) {
 	cw, err := bm.createAuthClient("GetBackupProfile")
 	if err != nil {
 		return nil, fmt.Errorf("cannot init client: %w", err)
@@ -19,7 +18,7 @@ func (bm *BeeManager) FlowGetBackupProfile() (*common_dto.DeviceBackupSettings, 
 	}
 	switch m := msg.(type) {
 	case *messages.DeviceBackupSettingsMsg:
-		return &m.DeviceBackupSettings, nil
+		return m, nil
 	}
 
 	return nil, fmt.Errorf("invalid message type")

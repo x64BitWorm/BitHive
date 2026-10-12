@@ -16,7 +16,8 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     on<SettingsInitEvent>((event, emit) async {
       var settings = await settingsService.getSettings();
       emit(SettingsLoadedState(
-          contentPath: settings.contentPath!,
+        contentPath: settings.contentPath!,
+        maxSizeGb: settings.maxSizeGb,
       ));
     });
 
@@ -27,6 +28,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
 
       await settingsService.setSettings(SettingsModel(
         contentPath: event.contentPath,
+        maxSizeGb: event.maxSizeGb,
       ));
       await Restart.restartApp();
     });

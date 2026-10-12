@@ -23,6 +23,7 @@ func (p *GetBackupProfile) Process(cw *network.ConnWrapper, prCtx ProcessorConte
 	}
 
 	err = cw.Write(1, &messages.DeviceBackupSettingsMsg{
+		UploadBlocked:        prCtx.Hive.config.UploadBlocked,
 		DeviceBackupSettings: *backupSettings,
 	})
 	if err != nil {

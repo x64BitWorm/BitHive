@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:bit_hive/services/settings_service.dart';
+import 'package:bit_hive/utils/cached_object.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:path/path.dart' as p;
 
@@ -10,6 +11,8 @@ import '../models/storage_models.dart';
 class StorageService {
   final SettingsService settingsService = getIt<SettingsService>();
 
+  final CachedObject<StorageStatus> storageStatusCache = CachedObject<StorageStatus>(Duration(minutes: 1));
+
   static Future<StorageService> init() async {
     return StorageService._();
   }
@@ -17,6 +20,11 @@ class StorageService {
   StorageService._();
 
   Future<StorageStatus?> getStatus() async {
+    var value = storageStatusCache.get();
+    if (value != null) {
+      return value;
+    }
+
     final settings = await settingsService.getSettings();
     final path = settings.contentPath;
     if (path == null || path.isEmpty) {
@@ -31,7 +39,7 @@ class StorageService {
     var totalSize = 0;
     var filesCount = 0;
 
-    await for (final entity in dir.list(recursive: true)) {
+    await for (final entity in dir.list(recursive: true, followLinks: false)) {
       if (entity is File) {
         filesCount++;
         try {
@@ -44,10 +52,13 @@ class StorageService {
 
     final sizeGb = totalSize ~/ (1024 * 1024 * 1024);
 
-    return StorageStatus(
+    value = StorageStatus(
       sizeGb: sizeGb,
       filesCount: filesCount,
     );
+    storageStatusCache.set(value);
+
+    return value;
   }
 
   Future<bool> openContentFolderInExplorer() async {

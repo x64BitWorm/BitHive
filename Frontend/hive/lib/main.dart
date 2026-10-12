@@ -35,8 +35,8 @@ final getIt = GetIt.instance;
 Future<void> setupLocator() async {
   getIt.registerSingleton<SettingsService>(await SettingsService.init());
   getIt.registerSingleton<NetworkingService>(await NetworkingService.init());
-  getIt.registerSingleton<BridgeService>(await BridgeService.init());
   getIt.registerSingleton<StorageService>(await StorageService.init());
+  getIt.registerSingleton<BridgeService>(await BridgeService.init());
 }
 
 void main(List<String> args) async {
@@ -131,12 +131,7 @@ class _MyAppState extends State<MyApp> with WindowListener, TrayListener {
           builder: (context, state) {
             return BlocProvider(
               create: (context) => HomeBloc(),
-              child: HomeScreen(
-                devices: [],
-                sizeGb: 0,
-                filesCount: 0,
-                isWritable: false,
-              ),
+              child: HomeScreen(),
             );
           },
         ),

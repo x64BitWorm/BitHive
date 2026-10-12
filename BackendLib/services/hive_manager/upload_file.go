@@ -28,6 +28,10 @@ func (p *UploadFile) Process(cw *network.ConnWrapper, prCtx ProcessorContext) (*
 		return nil, fmt.Errorf("cannot find backup settings: %w", err)
 	}
 
+	if prCtx.Hive.config.UploadBlocked {
+		return nil, fmt.Errorf("uploading blocked (content folder size limit?)")
+	}
+
 	for {
 		msg, err := cw.Read(2, messages.MsgFileUpload, messages.MsgTypeStatusFlag)
 		if err != nil {

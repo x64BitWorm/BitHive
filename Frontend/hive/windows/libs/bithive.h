@@ -100,7 +100,7 @@ extern char* BeeStart(char* in);
 extern char* BeeStop(void);
 extern char* BeeIsStarted(void);
 extern char* BeeIsHiveAdded(void);
-extern char* BeeIsHostDetected(void);
+extern char* BeeIsHostDetected(char* in);
 extern void BeeConnectStartListener(DartCallback cb);
 extern void BeeConnectPutInput(char result);
 extern char* BeeFlowSignup(void);

@@ -16,15 +16,23 @@ class SettingsService {
 
   Future<SettingsModel> getSettings() async {
     final contentPath = _prefs.getString('contentPath');
+    final maxSizeGb = _prefs.getInt('maxSizeGb');
 
     return SettingsModel(
       contentPath: contentPath,
+      maxSizeGb: maxSizeGb,
     );
   }
 
   Future<void> setSettings(SettingsModel model) async {
     if (model.contentPath != null) {
       await _prefs.setString('contentPath', model.contentPath!);
+    }
+
+    if (model.maxSizeGb != null) {
+      await _prefs.setInt('maxSizeGb', model.maxSizeGb!);
+    } else {
+      await _prefs.remove("maxSizeGb");
     }
   }
 

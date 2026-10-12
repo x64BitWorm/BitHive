@@ -1,5 +1,6 @@
 import 'dart:ffi';
 import 'package:bit_hive/services/settings_service.dart';
+import 'package:bit_hive/services/storage_service.dart';
 import 'package:ffi/ffi.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -26,6 +27,7 @@ typedef GoRegisterDart = void Function(Pointer<NativeFunction<NativeFn>>);
 class BridgeService {
   final SettingsService _settingsService = getIt<SettingsService>();
   final NetworkingService _networkingService = getIt<NetworkingService>();
+  final StorageService _storageService = getIt<StorageService>();
 
   final InVoidOutJsonDart _getHiveStatusPointer;
   final InJsonOutErrorDart _hiveStartPointer;
@@ -97,8 +99,8 @@ class BridgeService {
       return null;
     }
 
-    final contentPath = (await _settingsService.getSettings()).contentPath;
-    if (contentPath == null) {
+    final settings = await _settingsService.getSettings();
+    if (settings.contentPath == null) {
       return "Content path not set";
     }
 
@@ -112,9 +114,16 @@ class BridgeService {
       return "Cannot detect wifi interface";
     }
 
+    final storageStatus = await _storageService.getStatus();
+    if (storageStatus == null) {
+      return "Cannot gather storage status";
+    }
+    final uploadBlocked = settings.maxSizeGb == null ? false : storageStatus.sizeGb >= settings.maxSizeGb!;
+
     return _hiveStart(HiveStartIn(
       workingPath: appDocumentsDir,
-      contentPath: contentPath,
+      contentPath: settings.contentPath!,
+      uploadBlocked: uploadBlocked,
       listenInterface: listeningInterface,
       listenPort: 13817,
     ));

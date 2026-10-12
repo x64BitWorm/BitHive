@@ -1,6 +1,7 @@
 import 'package:bit_hive/presentation/settings/settings_event.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -18,16 +19,19 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  late final TextEditingController _controllerSizeGb;
   String _contentPath = "";
 
   @override
   void initState() {
     super.initState();
+    _controllerSizeGb = TextEditingController();
     context.read<SettingsBloc>().add(SettingsInitEvent());
   }
 
   @override
   void dispose() {
+    _controllerSizeGb.dispose();
     super.dispose();
   }
 
@@ -39,6 +43,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           if (_contentPath != state.contentPath) {
             _contentPath = state.contentPath;
           }
+          _controllerSizeGb.text = state.maxSizeGb?.toString() ?? '';
         }
       },
       child: BlocBuilder<SettingsBloc, SettingsState>(
@@ -60,6 +65,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         _contentPath = v;
                       },
                     ),
+                    TextField(
+                      controller: _controllerSizeGb,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'^(?:[1-9][0-9]*)?$')),
+                      ],
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: 'Max content size (GB)',
+                        helperText: 'Leave blank if you do not need to limit size',
+                        labelStyle: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -69,8 +93,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: FloatingActionButton(
                   onPressed: () {
                     final newPath = _contentPath;
+                    final maxSizeGb = int.tryParse(_controllerSizeGb.text);
                     context.read<SettingsBloc>().add(
-                      SettingsSaveAndRestartEvent(contentPath: newPath),
+                      SettingsSaveAndRestartEvent(contentPath: newPath, maxSizeGb: maxSizeGb),
                     );
                   },
                   tooltip: 'Save & Restart',
