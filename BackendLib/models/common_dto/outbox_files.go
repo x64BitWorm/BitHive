@@ -7,6 +7,7 @@ import (
 
 const (
 	FileTypePath              = "path"
+	InstantTypePath           = "instant"
 	FileTypeInternalPhoto     = "internal-photos"
 	FileTypeInternalDocuments = "internal-documents"
 	FileTypeInternalDownload  = "internal-downloads"
@@ -43,7 +44,7 @@ func (uf *UnifiedFile) GetAbsolutePath() *string {
 		return utils.Ptr(filepath.Join(FileTypeInternalDocumentsAndroidPath, uf.Value))
 	case FileTypeInternalDownload:
 		return utils.Ptr(filepath.Join(FileTypeInternalDownloadAndroidPath, uf.Value))
-	case FileTypePath:
+	case FileTypePath, InstantTypePath:
 		return &uf.Value
 	}
 	return nil

@@ -17,6 +17,7 @@ class GetHiveStatusOut {
 class HiveStartIn {
   final String workingPath;
   final String contentPath;
+  final String instantPath;
   final bool uploadBlocked;
   final String listenInterface;
   final int listenPort;
@@ -24,6 +25,7 @@ class HiveStartIn {
   HiveStartIn({
     required this.workingPath,
     required this.contentPath,
+    required this.instantPath,
     required this.uploadBlocked,
     required this.listenInterface,
     required this.listenPort,
@@ -32,6 +34,7 @@ class HiveStartIn {
   Map<String, dynamic> toJson() => {
     'workingPath': workingPath,
     'contentPath': contentPath,
+    'instantPath': instantPath,
     'uploadBlocked': uploadBlocked,
     'listenInterface': listenInterface,
     'listenPort': listenPort,

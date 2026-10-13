@@ -149,8 +149,8 @@ class WorkerService {
     }
   }
 
-  Future<bool> processInstantSync(void Function(SyncProcessingStateOut) ?onMessage) async {
-    _logService.log("[Instant] Sync started");
+  Future<bool> processInstantSync(void Function(SyncProcessingStateOut) ?onMessage, {List<String>? instantFiles}) async {
+    _logService.log("[Instant] ${instantFiles == null ? "Sync" : "Share"} started");
 
     var isHostDetected = (await _bridgeService.beeIsHostDetected(IsHostDetectedIn())).active;
     if (!isHostDetected) {
@@ -169,7 +169,10 @@ class WorkerService {
       return false;
     }
 
-    var error = await _bridgeService.beeFlowSyncStart(SyncTreeIn(deadlineSeconds: 8 * 60 * 60));
+    var error = await _bridgeService.beeFlowSyncStart(SyncTreeIn(
+      deadlineSeconds: 8 * 60 * 60,
+      instantFiles: instantFiles,
+    ));
     if (error != null) {
       _logService.log("[Instant] Start fail, '$error'");
       return false;

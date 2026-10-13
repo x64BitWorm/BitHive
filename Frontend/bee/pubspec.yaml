@@ -55,6 +55,7 @@ dependencies:
       ref: main
 
   path: any
+  share_handler: ^0.0.25
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../main.dart';
 import '../models/bridge_models.dart';
+import '../utils/files.dart';
 import '../utils/json.dart';
 import 'networking_service.dart';
 
@@ -123,6 +124,7 @@ class BridgeService {
     return _hiveStart(HiveStartIn(
       workingPath: appDocumentsDir,
       contentPath: settings.contentPath!,
+      instantPath: await getDesktopDownloads(),
       uploadBlocked: uploadBlocked,
       listenInterface: listeningInterface,
       listenPort: 13817,

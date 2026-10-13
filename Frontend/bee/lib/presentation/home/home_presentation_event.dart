@@ -7,3 +7,9 @@ class HomeToastPresentationEvent extends HomePresentationEvent {
 }
 
 class SyncSettingsEvent extends HomePresentationEvent {}
+
+class FilesSharedEvent extends HomePresentationEvent {
+  final List<String>? files;
+
+  FilesSharedEvent({required this.files});
+}

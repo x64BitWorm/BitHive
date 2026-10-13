@@ -45,6 +45,10 @@ func NewHiveManager(config *models.HiveConfig[ProcessorContext]) (*HiveManager, 
 		return nil, errors.New("unable to initialize HiveManager without config")
 	}
 
+	if err := config.Validate(); err != nil {
+		return nil, fmt.Errorf("wrong HiveManager config: %w", err)
+	}
+
 	procs := make(map[string]network.Processor[ProcessorContext], len(config.Processors))
 	for _, proc := range config.Processors {
 		procs[proc.GetInfo().Slug] = proc

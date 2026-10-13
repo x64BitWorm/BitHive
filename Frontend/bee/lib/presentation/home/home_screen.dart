@@ -43,6 +43,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ).showSnackBar(SnackBar(content: Text(event.message)));
         } else if (event is SyncSettingsEvent) {
           context.push("/settings");
+        } else if (event is FilesSharedEvent) {
+          context.go("/instant", extra: event.files);
         }
       },
       child: BlocBuilder<HomeBloc, HomeState>(

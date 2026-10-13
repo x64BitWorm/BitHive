@@ -155,10 +155,14 @@ class GetBackupProfileOut {
 
 class SyncTreeIn {
   final int deadlineSeconds;
+  final List<String>? instantFiles;
 
-  SyncTreeIn({required this.deadlineSeconds});
+  SyncTreeIn({required this.deadlineSeconds, this.instantFiles});
 
-  Map<String, dynamic> toJson() => {'deadlineSeconds': deadlineSeconds};
+  Map<String, dynamic> toJson() => {
+    'deadlineSeconds': deadlineSeconds,
+    'instantFiles': instantFiles,
+  };
 }
 
 class SyncProcessingStateOut {

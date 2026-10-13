@@ -5,6 +5,7 @@ import 'package:bit_hive/services/worker_service.dart';
 import 'package:bloc_presentation/bloc_presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:share_handler/share_handler.dart';
 
 import '../../main.dart';
 import '../../models/dashboard_item.dart';
@@ -22,6 +23,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState>
   final BridgeService bridgeService = getIt<BridgeService>();
   final WorkerService workerService = getIt<WorkerService>();
   final SettingsService settingsService = getIt<SettingsService>();
+  final shareHandler = ShareHandler.instance;
 
   HomeBloc() : super(HomeInitState()) {
     on<HomeInitEvent>((event, emit) async {
@@ -30,6 +32,12 @@ class HomeBloc extends Bloc<HomeEvent, HomeState>
         final profile = await bridgeService.beeFlowGetBackupProfile();
         if (profile.error?.error == null) {
           await workerService.setSyncPeriod(profile.backupPeriod ~/ dayInNanos);
+        }
+
+        SharedMedia? initialMedia = await shareHandler.getInitialSharedMedia();
+        if (initialMedia?.attachments != null) {
+          emitPresentation(FilesSharedEvent(files: initialMedia!.attachments!.map((item) => item!.path).toList()));
+          return;
         }
       }
 

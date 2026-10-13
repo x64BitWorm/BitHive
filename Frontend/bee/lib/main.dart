@@ -2,6 +2,8 @@ import 'package:bit_hive/presentation/help/help_bloc.dart';
 import 'package:bit_hive/presentation/help/help_screen.dart';
 import 'package:bit_hive/presentation/home/home_bloc.dart';
 import 'package:bit_hive/presentation/home/home_screen.dart';
+import 'package:bit_hive/presentation/instant_share/instant_share_bloc.dart';
+import 'package:bit_hive/presentation/instant_share/instant_share_screen.dart';
 import 'package:bit_hive/presentation/logs/logs_bloc.dart';
 import 'package:bit_hive/presentation/logs/logs_screen.dart';
 import 'package:bit_hive/presentation/pairing/pairing_bloc.dart';
@@ -80,6 +82,15 @@ class _MyAppState extends State<MyApp> {
     final GoRouter router = GoRouter(
       initialLocation: '/',
       observers: [routeObserver],
+      redirect: (context, state) {
+        if (state.uri.toString().startsWith('content:')) {
+          return '/';
+        }
+        return null;
+      },
+      errorBuilder: (context, state) {
+        return Scaffold(body: Center(child: Text('Page not found: ${state.error}')));
+      },
       routes: [
         GoRoute(
           path: '/',
@@ -158,6 +169,17 @@ class _MyAppState extends State<MyApp> {
             return BlocProvider(
               create: (context) => SettingsBloc(),
               child: SettingsScreen(),
+            );
+          },
+        ),
+        GoRoute(
+          path: '/instant',
+          name: 'instant',
+          builder: (context, state) {
+            final files = state.extra as List<String>?;
+            return BlocProvider(
+              create: (context) => InstantShareBloc(files: files!),
+              child: InstantShareScreen(),
             );
           },
         ),

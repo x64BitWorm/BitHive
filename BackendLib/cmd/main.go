@@ -70,6 +70,7 @@ func HiveStart(in *C.char) *C.char {
 	hive, err = hive_manager.NewHiveManager(&models.HiveConfig[hive_manager.ProcessorContext]{
 		WorkingPath:     dto.WorkingPath,
 		ContentPath:     dto.ContentPath,
+		InstantPath:     dto.InstantPath,
 		UploadBlocked:   dto.UploadBlocked,
 		ListenInterface: dto.ListenInterface,
 		ListenPort:      int16(dto.ListenPort),
@@ -381,22 +382,6 @@ func BeeFlowSyncStart(in *C.char) *C.char {
 	var ctx context.Context
 	var err error
 
-	syncState.Mu.Lock()
-	if syncState.InProgress {
-		syncState.Mu.Unlock()
-		return C.CString("already started")
-	}
-	syncState.InProgress = true
-	syncState.Mu.Unlock()
-
-	notifyFunc := func(message bridge.SyncStatusMessage) {
-		syncState.Mu.Lock()
-		syncState.OutState.Progress.Files = message.Files
-		syncState.OutState.Progress.FilesTotal = message.FilesTotal
-		syncState.OutState.Progress.Size = message.Size
-		syncState.Mu.Unlock()
-	}
-
 	if bee == nil {
 		return C.CString("not running")
 	}
@@ -406,15 +391,38 @@ func BeeFlowSyncStart(in *C.char) *C.char {
 		return C.CString(fmt.Errorf("unmarshall: %w", err).Error())
 	}
 
+	notifyFunc := func(message bridge.SyncStatusMessage) {
+		syncState.Mu.Lock()
+		syncState.OutState.Progress.Files = message.Files
+		syncState.OutState.Progress.FilesTotal = message.FilesTotal
+		syncState.OutState.Progress.Size = message.Size
+		syncState.Mu.Unlock()
+	}
+
 	profile, err = bee.FlowGetBackupProfile()
 	if err != nil {
 		return C.CString(fmt.Errorf("unable to retrieve backup profile: %w", err).Error())
 	}
 
-	outboxFiles, err = bee.FlowGetGetDiffTree(&profile.DeviceBackupSettings)
-	if err != nil {
-		return C.CString(fmt.Errorf("unable to retrieve diff tree: %w", err).Error())
+	if dto.InstantFiles != nil {
+		outboxFiles, err = bee.FlowGetInstantTree(dto.InstantFiles)
+		if err != nil {
+			return C.CString(fmt.Errorf("unable to retrieve instant tree: %w", err).Error())
+		}
+	} else {
+		outboxFiles, err = bee.FlowGetGetDiffTree(&profile.DeviceBackupSettings)
+		if err != nil {
+			return C.CString(fmt.Errorf("unable to retrieve diff tree: %w", err).Error())
+		}
 	}
+
+	syncState.Mu.Lock()
+	if syncState.InProgress {
+		syncState.Mu.Unlock()
+		return C.CString("already started")
+	}
+	syncState.InProgress = true
+	syncState.Mu.Unlock()
 
 	ctx, syncState.SyncFlowCancel = context.WithDeadline(context.Background(), time.Now().Add(time.Duration(dto.DeadlineSeconds)*time.Second))
 	syncState.OutState.Progress = &bridge.SyncStatusMessage{}

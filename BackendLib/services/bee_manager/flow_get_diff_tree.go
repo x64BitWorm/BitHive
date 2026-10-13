@@ -81,3 +81,15 @@ func (bm *BeeManager) FlowGetGetDiffTree(profile *common_dto.DeviceBackupSetting
 
 	return &result, nil
 }
+
+func (bm *BeeManager) FlowGetInstantTree(files []string) (*common_dto.OutboxFiles, error) {
+	var result common_dto.OutboxFiles
+	result.Files = make([]common_dto.UnifiedFile, len(files))
+	for i := range files {
+		result.Files[i] = common_dto.UnifiedFile{
+			Type:  "instant",
+			Value: files[i],
+		}
+	}
+	return &result, nil
+}

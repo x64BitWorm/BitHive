@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unilib/models"
 	"unilib/models/common_dto"
 	"unilib/models/messages"
 	"unilib/network"
@@ -50,7 +51,7 @@ func (p *UploadFile) Process(cw *network.ConnWrapper, prCtx ProcessorContext) (*
 			return nil, fmt.Errorf("wrong answer payload")
 		}
 
-		err = p.uploadOneFile(cw, profile, answer, prCtx.Hive.config.ContentPath)
+		err = p.uploadOneFile(cw, prCtx.Hive.config, profile, answer)
 		if err != nil {
 			return nil, fmt.Errorf("unable to upload file: %w", err)
 		}
@@ -60,20 +61,19 @@ func (p *UploadFile) Process(cw *network.ConnWrapper, prCtx ProcessorContext) (*
 }
 
 func (p *UploadFile) uploadOneFile(cw *network.ConnWrapper,
+	config *models.HiveConfig[ProcessorContext],
 	profile *common_dto.DeviceBackupSettings,
-	uploadReq *messages.FileUploadMsg,
-	contentPath string) error {
-	rule := profile.FindRule(uploadReq.FileType, uploadReq.FileValue)
-	if rule == nil {
+	uploadReq *messages.FileUploadMsg) error {
+	filePath := p.getOutputFilePath(config, profile, uploadReq)
+	if filePath == nil {
 		return fmt.Errorf("unable to find destination folder")
 	}
 
-	filePath := filepath.Join(contentPath, profile.RootFolder, rule.ToHivePath(uploadReq.FileValue))
-	if strings.HasSuffix(filePath, ".btat") {
+	if strings.HasSuffix(*filePath, ".btat") {
 		return fmt.Errorf("cannot receive BTAT file")
 	}
 
-	_, err := os.Stat(filePath)
+	_, err := os.Stat(*filePath)
 	if !errors.Is(err, os.ErrNotExist) {
 		err = cw.Write(2, &messages.FileUploadMsg{
 			Accepted: false,
@@ -85,7 +85,7 @@ func (p *UploadFile) uploadOneFile(cw *network.ConnWrapper,
 		return nil
 	}
 
-	f, offset, err := p.prepareOutputFile(filePath)
+	f, offset, err := p.prepareOutputFile(*filePath)
 	if err != nil {
 		return fmt.Errorf("cannot open file for writing: %w", err)
 	}
@@ -121,7 +121,27 @@ func (p *UploadFile) uploadOneFile(cw *network.ConnWrapper,
 	}
 
 	f.Close()
-	return p.finalizeOutputFile(filePath)
+	return p.finalizeOutputFile(*filePath)
+}
+
+func (p *UploadFile) getOutputFilePath(
+	config *models.HiveConfig[ProcessorContext],
+	profile *common_dto.DeviceBackupSettings,
+	uploadReq *messages.FileUploadMsg) *string {
+	var result string
+
+	if uploadReq.FileType == "instant" {
+		result = filepath.Join(config.InstantPath, filepath.Base(uploadReq.FileValue))
+	} else {
+		rule := profile.FindRule(uploadReq.FileType, uploadReq.FileValue)
+		if rule == nil {
+			return nil
+		}
+
+		result = filepath.Join(config.ContentPath, profile.RootFolder, rule.ToHivePath(uploadReq.FileValue))
+	}
+
+	return &result
 }
 
 func (p *UploadFile) prepareOutputFile(filePath string) (f *os.File, offset int64, err error) {
