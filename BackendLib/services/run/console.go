@@ -43,7 +43,8 @@ func ConsoleWrapper() {
 			WorkingPath: "C:\\Users\\Eax\\AppData\\Roaming\\com._64bitworm.bithive\\BitHive",
 			// TEST F:\\Projects\\Repos\\BitHive\\BackendLib\\testing\\server-content
 			ContentPath:     "C:\\BitHive",
-			ListenInterface: "0.0.0.0",
+			InstantPath:     "C:\\BitHiveDownloads",
+			ListenInterface: "127.0.0.1",
 			ListenPort:      13817,
 			Processors: []network.Processor[hive_manager.ProcessorContext]{
 				&hive_manager.Signup{},
@@ -52,6 +53,8 @@ func ConsoleWrapper() {
 				&hive_manager.Ping{},
 				&hive_manager.GetDiffTree{},
 				&hive_manager.UploadFile{},
+				&hive_manager.ListTree{},
+				&hive_manager.DownloadFile{},
 			},
 		})
 		if err != nil {
@@ -125,8 +128,9 @@ func ConsoleWrapper() {
 
 	case "client":
 		bee, err := bee_manager.NewBeeManager(&models.BeeConfig{
-			WorkingPath: filepath.Join(wdPath, "testing", "client"),
-			Port:        13817,
+			WorkingPath:   filepath.Join(wdPath, "testing", "client"),
+			DownloadsPath: "C:\\BitHiveDownloads",
+			Port:          13817,
 		})
 		if err != nil {
 			panic("client crashed: " + err.Error())
@@ -142,8 +146,8 @@ func ConsoleWrapper() {
 		for {
 			fmt.Print("> ")
 			if scanner.Scan() {
-				line := scanner.Text()
-				switch line {
+				lines := strings.Split(scanner.Text(), " ")
+				switch lines[0] {
 				case "check":
 					println(bee.IsHiveAdded())
 				case "signup":
@@ -202,6 +206,34 @@ func ConsoleWrapper() {
 					}()
 				case "synctree-cancel":
 					synctreeCancel()
+				case "list":
+					path := lines[1]
+					entries, err := bee.FlowListTree(&common_dto.ListTreeRequest{
+						Path: path,
+					})
+					if err != nil {
+						println("ERR:", err.Error())
+						return
+					}
+					for _, file := range entries.Entries {
+						println(file.Name, file.Size, file.IsDir, file.CreatedAt.String())
+					}
+				case "download":
+					var ctx context.Context
+					ctx, synctreeCancel = context.WithDeadline(context.Background(), time.Now().Add(10*time.Second))
+					files, err := bee.FlowDownloadFiles(ctx, []common_dto.UnifiedFile{
+						{
+							Type:  "path",
+							Value: lines[1],
+						},
+					}, nil)
+					if err != nil {
+						println("ERR:", err.Error())
+						return
+					}
+					for _, file := range files {
+						println(file.Type, file.Value, file.Size)
+					}
 				default:
 					println("unsupported command")
 				}

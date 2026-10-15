@@ -81,6 +81,8 @@ func HiveStart(in *C.char) *C.char {
 			&hive_manager.Ping{},
 			&hive_manager.GetDiffTree{},
 			&hive_manager.UploadFile{},
+			&hive_manager.ListTree{},
+			&hive_manager.DownloadFile{},
 		},
 	})
 	if err != nil {
@@ -229,8 +231,9 @@ func BeeStart(in *C.char) *C.char {
 	}
 
 	bee, err = bee_manager.NewBeeManager(&models.BeeConfig{
-		WorkingPath: dto.WorkingPath,
-		Port:        int16(dto.ListenPort),
+		WorkingPath:   dto.WorkingPath,
+		DownloadsPath: dto.DownloadsPath,
+		Port:          int16(dto.ListenPort),
 	})
 	if err != nil {
 		return C.CString(fmt.Errorf("bee init: %w", err).Error())
@@ -378,6 +381,7 @@ func BeeFlowSyncStart(in *C.char) *C.char {
 	var dto bridge.SyncTreeIn
 	var profile *messages.DeviceBackupSettingsMsg
 	var outboxFiles *common_dto.OutboxFiles
+	var inboxFiles *common_dto.OutboxFiles
 	var uploadedFiles []common_dto.UnifiedFileInfo
 	var ctx context.Context
 	var err error
@@ -405,15 +409,30 @@ func BeeFlowSyncStart(in *C.char) *C.char {
 	}
 
 	if dto.InstantFiles != nil {
-		outboxFiles, err = bee.FlowGetInstantTree(dto.InstantFiles)
+		outboxFiles, err = bee.FlowGetTypeTree(dto.InstantFiles, "instant")
 		if err != nil {
 			return C.CString(fmt.Errorf("unable to retrieve instant tree: %w", err).Error())
 		}
-	} else {
+	} else if dto.UploadDiff {
 		outboxFiles, err = bee.FlowGetGetDiffTree(&profile.DeviceBackupSettings)
 		if err != nil {
 			return C.CString(fmt.Errorf("unable to retrieve diff tree: %w", err).Error())
 		}
+	}
+
+	if outboxFiles == nil {
+		if dto.DownloadFiles != nil {
+			inboxFiles, err = bee.FlowGetTypeTree(dto.DownloadFiles, "path")
+			if err != nil {
+				return C.CString(fmt.Errorf("unable to retrieve path tree: %w", err).Error())
+			}
+		} else if dto.DownloadNewerThanDays != nil {
+			return C.CString("not implemented yet")
+		}
+	}
+
+	if outboxFiles == nil && inboxFiles == nil {
+		return C.CString("nothing to do")
 	}
 
 	syncState.Mu.Lock()
@@ -428,7 +447,12 @@ func BeeFlowSyncStart(in *C.char) *C.char {
 	syncState.OutState.Progress = &bridge.SyncStatusMessage{}
 	syncState.OutState.Result = &bridge.SyncTreeOut{}
 	go func() {
-		uploadedFiles, err = bee.FlowUploadFiles(ctx, outboxFiles.Files, notifyFunc)
+		if outboxFiles != nil {
+			uploadedFiles, err = bee.FlowUploadFiles(ctx, outboxFiles.Files, notifyFunc)
+		} else if inboxFiles != nil {
+			uploadedFiles, err = bee.FlowDownloadFiles(ctx, inboxFiles.Files, notifyFunc)
+		}
+
 		syncState.Mu.Lock()
 		if err != nil {
 			syncState.OutState.Result.ErrorOut = bridge.ErrorOut{

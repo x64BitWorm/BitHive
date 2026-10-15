@@ -5,14 +5,18 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"path/filepath"
 	fp "path/filepath"
+	"strings"
 	"sync"
 	"time"
 	"unilib/models"
+	"unilib/models/common_dto"
 	"unilib/models/messages"
 	"unilib/network"
 	"unilib/services"
 	"unilib/storage"
+	"unilib/utils"
 )
 
 type HiveManager struct {
@@ -183,6 +187,7 @@ func (hm *HiveManager) buildConnWrapperHandlers() []messages.Message {
 		&messages.Signal{},
 		&messages.FileTreeMsg{},
 		&messages.FileUploadMsg{},
+		&messages.ListTreeMsg{},
 	}
 }
 
@@ -218,4 +223,38 @@ func (hm *HiveManager) checkCertificate() error {
 	}
 
 	return nil
+}
+
+func (hm *HiveManager) HasPathAccess(path string, currentDevice *storage.Device) *string {
+	if !strings.HasPrefix(path, "/") {
+		return nil
+	}
+
+	path = strings.Trim(path, "/")
+	parts := strings.Split(path, "/")
+	if len(parts) == 0 {
+		return nil
+	}
+
+	for _, part := range parts {
+		if part == "." || part == ".." {
+			return nil
+		}
+	}
+
+	device := hm.Db.FindDevice(nil, &parts[0])
+	if device == nil {
+		return nil
+	}
+
+	deviceSettings, err := hm.Db.GetDeviceBackupSettings(device.ID)
+	if err != nil {
+		return nil
+	}
+
+	if !(device.Permissions&uint(common_dto.PermReadAllDevicesContent) != 0 || parts[0] == currentDevice.Name) {
+		return nil
+	}
+
+	return utils.Ptr(filepath.Join(hm.config.ContentPath, deviceSettings.RootFolder, strings.Join(parts[1:], "/")))
 }

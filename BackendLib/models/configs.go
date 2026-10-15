@@ -45,6 +45,21 @@ func (hc *HiveConfig[T]) Validate() error {
 }
 
 type BeeConfig struct {
-	WorkingPath string
-	Port        int16
+	WorkingPath   string
+	DownloadsPath string
+	Port          int16
+}
+
+func (bc *BeeConfig) Validate() error {
+	if bc.WorkingPath == "" {
+		return fmt.Errorf("empty WorkingPath")
+	}
+	if bc.DownloadsPath == "" {
+		return fmt.Errorf("empty DownloadsPath")
+	}
+	if bc.Port == 0 {
+		return fmt.Errorf("empty Port")
+	}
+
+	return nil
 }

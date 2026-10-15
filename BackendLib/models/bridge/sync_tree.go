@@ -1,8 +1,13 @@
 package bridge
 
 type SyncTreeIn struct {
-	DeadlineSeconds int      `json:"deadlineSeconds"`
-	InstantFiles    []string `json:"instantFiles"`
+	DeadlineSeconds int `json:"deadlineSeconds"`
+
+	InstantFiles  []string `json:"instantFiles"`
+	DownloadFiles []string `json:"downloadFiles"`
+
+	UploadDiff            bool `json:"uploadDiff"`
+	DownloadNewerThanDays *int `json:"downloadNewerThanDays"`
 }
 
 type SyncTreeOut struct {

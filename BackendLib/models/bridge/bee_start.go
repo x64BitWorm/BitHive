@@ -1,6 +1,7 @@
 package bridge
 
 type BeeStartIn struct {
-	WorkingPath string `json:"workingPath"`
-	ListenPort  int    `json:"listenPort"`
+	WorkingPath   string `json:"workingPath"`
+	DownloadsPath string `json:"downloadsPath"`
+	ListenPort    int    `json:"listenPort"`
 }

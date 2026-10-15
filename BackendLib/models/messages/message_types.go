@@ -10,4 +10,5 @@ const (
 	MsgTypeSignal               MsgType = 5
 	MsgTypeFileTree             MsgType = 6
 	MsgFileUpload               MsgType = 7
+	MsgTypeListTree             MsgType = 8
 )

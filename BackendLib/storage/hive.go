@@ -28,6 +28,7 @@ type HiveStorage struct {
 
 	tokenToDevice map[string]Device
 	idToDevice    map[int]Device
+	nameToDevice  map[string]Device
 }
 
 func NewHiveStorage(dbFile string) *HiveStorage {
@@ -63,6 +64,7 @@ func NewHiveStorage(dbFile string) *HiveStorage {
 		db:            db,
 		tokenToDevice: make(map[string]Device),
 		idToDevice:    make(map[int]Device),
+		nameToDevice:  make(map[string]Device),
 	}
 	if err = result.loadCacheFromDB(); err != nil {
 		panic("Cannot load cache: " + err.Error())
@@ -84,6 +86,7 @@ func (hs *HiveStorage) loadCacheFromDB() error {
 
 	newCache1 := make(map[string]Device)
 	newCache2 := make(map[int]Device)
+	newCache3 := make(map[string]Device)
 	for rows.Next() {
 		var dev Device
 		err := rows.Scan(&dev.ID, &dev.Name, &dev.Token, &dev.BackupSettings, &dev.LastUploadedAt, &dev.CreatedAt, &dev.Permissions)
@@ -92,6 +95,7 @@ func (hs *HiveStorage) loadCacheFromDB() error {
 		}
 		newCache1[dev.Token] = dev
 		newCache2[dev.ID] = dev
+		newCache3[dev.Name] = dev
 	}
 
 	if err = rows.Err(); err != nil {
@@ -100,6 +104,7 @@ func (hs *HiveStorage) loadCacheFromDB() error {
 
 	hs.tokenToDevice = newCache1
 	hs.idToDevice = newCache2
+	hs.nameToDevice = newCache3
 	return nil
 }
 
@@ -199,6 +204,41 @@ func (hs *HiveStorage) GetDeviceId(token string) (int, bool) {
 	hs.mu.RUnlock()
 
 	return 0, false
+}
+
+func (hs *HiveStorage) FindDevice(id *int, name *string) *Device {
+	var dev *Device
+
+	if id != nil {
+		found, ok := hs.idToDevice[*id]
+		if ok {
+			dev = &found
+		}
+	}
+
+	if name != nil {
+		found, ok := hs.nameToDevice[*name]
+		if ok {
+			if dev != nil && dev.Name != found.Name {
+				return nil
+			}
+			dev = &found
+		}
+	}
+
+	if dev != nil {
+		return &Device{
+			ID:             dev.ID,
+			Name:           dev.Name,
+			Token:          dev.Token,
+			CreatedAt:      dev.CreatedAt,
+			LastUploadedAt: dev.LastUploadedAt,
+			BackupSettings: dev.BackupSettings,
+			Permissions:    dev.Permissions,
+		}
+	}
+
+	return nil
 }
 
 func (hs *HiveStorage) AddDevice(token string, name string) (int, error) {

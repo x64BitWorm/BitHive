@@ -36,6 +36,10 @@ func NewBeeManager(config *models.BeeConfig) (*BeeManager, error) {
 		return nil, errors.New("unable to initialize BeeManager without config")
 	}
 
+	if err := config.Validate(); err != nil {
+		return nil, fmt.Errorf("wrong BeeManager config: %w", err)
+	}
+
 	ctx, cancel := context.WithCancel(context.Background())
 	return &BeeManager{
 		config:          config,
@@ -208,5 +212,6 @@ func (hm *BeeManager) buildConnWrapperHandlers() []messages.Message {
 		&messages.Signal{},
 		&messages.FileTreeMsg{},
 		&messages.FileUploadMsg{},
+		&messages.ListTreeMsg{},
 	}
 }
