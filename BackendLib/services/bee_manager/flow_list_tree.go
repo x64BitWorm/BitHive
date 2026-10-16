@@ -7,6 +7,16 @@ import (
 )
 
 func (bm *BeeManager) FlowListTree(request *common_dto.ListTreeRequest) (*common_dto.ListTreeResponse, error) {
+	profile, err := bm.FlowGetBackupProfile(false)
+	if err != nil {
+		return nil, fmt.Errorf("cannot get backup profile: %w", err)
+	}
+
+	beePath := bm.GetOutputFilePath(common_dto.UnifiedFile{
+		Type:  "path",
+		Value: request.Path,
+	}, profile)
+
 	cw, err := bm.createAuthClient("ListTree")
 	if err != nil {
 		return nil, fmt.Errorf("cannot init client: %w", err)
@@ -29,6 +39,7 @@ func (bm *BeeManager) FlowListTree(request *common_dto.ListTreeRequest) (*common
 	case *messages.ListTreeMsg:
 		msgData = common_dto.ListTreeResponse{
 			Path:    m.Path,
+			BeePath: beePath,
 			Entries: make([]common_dto.TreeEntry, len(m.Entries)),
 		}
 		for i, entry := range m.Entries {

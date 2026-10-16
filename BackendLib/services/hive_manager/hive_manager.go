@@ -252,7 +252,7 @@ func (hm *HiveManager) HasPathAccess(path string, currentDevice *storage.Device)
 		return nil
 	}
 
-	if !(device.Permissions&uint(common_dto.PermReadAllDevicesContent) != 0 || parts[0] == currentDevice.Name) {
+	if !(currentDevice.Permissions&uint(common_dto.PermReadAllDevicesContent) != 0 || parts[0] == currentDevice.Name) {
 		return nil
 	}
 

@@ -14,7 +14,6 @@ import (
 	"unilib/models/common_dto"
 	"unilib/models/messages"
 	"unilib/network"
-	"unilib/utils"
 
 	"golang.org/x/sync/errgroup"
 )
@@ -41,7 +40,7 @@ func (bm *BeeManager) FlowDownloadFiles(ctx context.Context, files []common_dto.
 	var downloadedSize int64 = 0
 	var resultMtx sync.Mutex
 
-	profile, err := bm.FlowGetBackupProfile()
+	profile, err := bm.FlowGetBackupProfile(false)
 	if err != nil {
 		return nil, fmt.Errorf("cannot get backup profile: %w", err)
 	}
@@ -109,7 +108,7 @@ func (bm *BeeManager) FlowDownloadFiles(ctx context.Context, files []common_dto.
 }
 
 func (bm *BeeManager) flowDownloadFile(ctx context.Context, cw *network.ConnWrapper, file common_dto.UnifiedFile, profile *messages.DeviceBackupSettingsMsg) (*common_dto.UnifiedFileInfo, error) {
-	filePath := bm.getOutputFilePath(file, profile)
+	filePath := bm.GetOutputFilePath(file, profile)
 	if filePath == nil {
 		return nil, fmt.Errorf("unable to find destination folder")
 	}
@@ -189,46 +188,6 @@ func (bm *BeeManager) flowDownloadFile(ctx context.Context, cw *network.ConnWrap
 		},
 		Size: totalRead,
 	}, nil
-}
-
-func (bm *BeeManager) getOutputFilePath(file common_dto.UnifiedFile, profile *messages.DeviceBackupSettingsMsg) *string {
-	if file.Type != "path" {
-		return nil
-	}
-
-	if !strings.HasPrefix(file.Value, "/") {
-		return nil
-	}
-
-	path := strings.Trim(file.Value, "/")
-	parts := strings.Split(path, "/")
-	if len(parts) < 3 {
-		return nil
-	}
-
-	for _, part := range parts {
-		if part == "." || part == ".." {
-			return nil
-		}
-	}
-
-	var rule *common_dto.BackupSettingsRule
-	for _, bind := range profile.BackupPaths {
-		if bind.Dir == parts[1] {
-			rule = &bind
-			break
-		}
-	}
-	if rule == nil {
-		return utils.Ptr(filepath.Join(bm.config.DownloadsPath, strings.Join(parts[2:], "/")))
-	}
-
-	ruleBase := rule.GetAbsolutePath()
-	if ruleBase == nil {
-		return nil
-	}
-
-	return utils.Ptr(filepath.Join(*ruleBase, strings.Join(parts[2:], "/")))
 }
 
 func (bm *BeeManager) prepareOutputFile(filePath string) (f *os.File, offset int64, err error) {

@@ -57,3 +57,7 @@ class SyncFilesCounterHelper {
     return result;
   }
 }
+
+String extractName(String path) {
+  return File(path).path.split(Platform.pathSeparator).last;
+}

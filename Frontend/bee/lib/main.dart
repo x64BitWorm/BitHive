@@ -1,3 +1,5 @@
+import 'package:bit_hive/presentation/explore_files/explore_files_bloc.dart';
+import 'package:bit_hive/presentation/explore_files/explore_files_screen.dart';
 import 'package:bit_hive/presentation/help/help_bloc.dart';
 import 'package:bit_hive/presentation/help/help_screen.dart';
 import 'package:bit_hive/presentation/home/home_bloc.dart';
@@ -180,6 +182,16 @@ class _MyAppState extends State<MyApp> {
             return BlocProvider(
               create: (context) => InstantShareBloc(files: files!),
               child: InstantShareScreen(),
+            );
+          },
+        ),
+        GoRoute(
+          path: '/explore',
+          name: 'explore',
+          builder: (context, state) {
+            return BlocProvider(
+              create: (context) => ExploreFilesBloc(),
+              child: ExploreFilesScreen(),
             );
           },
         ),

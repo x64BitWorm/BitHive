@@ -106,7 +106,7 @@ class WorkerService {
       return;
     }
 
-    var error = await _bridgeService.beeFlowSyncStart(SyncTreeIn(deadlineSeconds: 9 * 60));
+    var error = await _bridgeService.beeFlowSyncStart(SyncTreeIn(deadlineSeconds: 9 * 60, uploadDiff: true));
     if (error != null) {
       _logService.log("[Worker] Start fail, '$error'");
       return;
@@ -172,6 +172,7 @@ class WorkerService {
     var error = await _bridgeService.beeFlowSyncStart(SyncTreeIn(
       deadlineSeconds: 8 * 60 * 60,
       instantFiles: instantFiles,
+      uploadDiff: instantFiles == null,
     ));
     if (error != null) {
       _logService.log("[Instant] Start fail, '$error'");

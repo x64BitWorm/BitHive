@@ -109,6 +109,7 @@ extern char* BeeFlowSyncStart(char* in);
 extern char* BeeFlowSyncStatus(void);
 extern char* BeeFlowSyncWait(void);
 extern char* BeeFlowSyncCancel(void);
+extern char* BeeListTree(char* in);
 
 #ifdef __cplusplus
 }

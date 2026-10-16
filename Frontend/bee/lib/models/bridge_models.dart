@@ -13,12 +13,14 @@ class GeneralStatusOut {
 
 class BeeStartIn {
   final String workingPath;
+  final String downloadsPath;
   final int listenPort;
 
-  BeeStartIn({required this.workingPath, required this.listenPort});
+  BeeStartIn({required this.workingPath, required this.downloadsPath, required this.listenPort});
 
   Map<String, dynamic> toJson() => {
     'workingPath': workingPath,
+    'downloadsPath': downloadsPath,
     'listenPort': listenPort,
   };
 }
@@ -156,12 +158,18 @@ class GetBackupProfileOut {
 class SyncTreeIn {
   final int deadlineSeconds;
   final List<String>? instantFiles;
+  final List<String>? downloadFiles;
+  final bool uploadDiff;
+  final int? downloadNewerThanDays;
 
-  SyncTreeIn({required this.deadlineSeconds, this.instantFiles});
+  SyncTreeIn({required this.deadlineSeconds, this.instantFiles, this.downloadFiles, this.uploadDiff = false, this.downloadNewerThanDays});
 
   Map<String, dynamic> toJson() => {
     'deadlineSeconds': deadlineSeconds,
     'instantFiles': instantFiles,
+    'downloadFiles': downloadFiles,
+    'uploadDiff': uploadDiff,
+    'downloadNewerThanDays': downloadNewerThanDays,
   };
 }
 
@@ -272,4 +280,50 @@ class IsHostDetectedIn {
   IsHostDetectedIn({this.address});
 
   Map<String, dynamic> toJson() => {'address': address};
+}
+
+class ListTreeIn {
+  final String? path;
+
+  ListTreeIn({this.path});
+
+  Map<String, dynamic> toJson() => {'path': path};
+}
+
+class ListTreeEntry {
+  final String name;
+  final int size;
+  final bool isDir;
+  final DateTime createdAt;
+
+  ListTreeEntry({required this.name, required this.size, required this.isDir, required this.createdAt});
+
+  factory ListTreeEntry.fromJson(Map<String, dynamic> json) {
+    return ListTreeEntry(
+      name: json['name'] as String,
+      size: json['size'] as int,
+      isDir: json['isDir'] as bool,
+      createdAt: DateTime.parse(json['createdAt'] as String),
+    );
+  }
+}
+
+class ListTreeOut {
+  final String path;
+  final String? beePath;
+  final String? error;
+  final List<ListTreeEntry> entries;
+
+  ListTreeOut({required this.path, this.beePath, this.error, required this.entries});
+
+  factory ListTreeOut.fromJson(Map<String, dynamic> json) {
+    return ListTreeOut(
+      path: json['path'] as String,
+      beePath: json['beePath'] as String?,
+      error: json['error'] as String?,
+      entries: (json['entries'] as List<dynamic>?)
+          ?.map((e) => ListTreeEntry.fromJson(e as Map<String, dynamic>))
+          .toList() ?? [],
+    );
+  }
 }

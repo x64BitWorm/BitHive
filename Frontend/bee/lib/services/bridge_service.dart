@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ffi';
 import 'dart:isolate';
 import 'package:bit_hive/services/settings_service.dart';
+import 'package:external_path/external_path.dart';
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
@@ -101,8 +102,13 @@ class BridgeService {
       return "Internal path is empty";
     }
 
+    final downloadsDir = await ExternalPath.getExternalStoragePublicDirectory(
+      ExternalPath.DIRECTORY_DOWNLOAD,
+    );
+
     return _beeStart(BeeStartIn(
       workingPath: appDocumentsDir,
+      downloadsPath: downloadsDir,
       listenPort: 13817,
     ));
   }
@@ -211,6 +217,19 @@ class BridgeService {
       final resultPtr = flowSyncCancelPointer();
       return resultPtr == nullptr ? null : resultPtr.toDartString();
     });
+  }
+
+  Future<ListTreeOut> beeListTree(ListTreeIn dto) async {
+    final result = await Isolate.run(() {
+      final dtoJson = serialize(dto, dto.toJson);
+      final nativeLib = DynamicLibrary.open("bithive.so");
+      final beeListTreePointer = nativeLib
+          .lookup<NativeFunction<InJsonOutJsonNative>>('BeeListTree')
+          .asFunction<InJsonOutJsonDart>();
+      final resultPtr = beeListTreePointer(dtoJson.toNativeUtf8());
+      return resultPtr.toDartString();
+    });
+    return deserialize<ListTreeOut>(result, ListTreeOut.fromJson);
   }
 
   String? _beeStart(BeeStartIn dto) {

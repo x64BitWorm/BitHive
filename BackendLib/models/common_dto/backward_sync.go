@@ -15,5 +15,6 @@ type TreeEntry struct {
 
 type ListTreeResponse struct {
 	Path    string
+	BeePath *string
 	Entries []TreeEntry
 }

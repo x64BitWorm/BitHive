@@ -5,9 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	fp "path/filepath"
+	"strings"
 	"unilib/models"
 	mbm "unilib/models/bee_manager"
+	"unilib/models/common_dto"
 	"unilib/models/messages"
 	"unilib/network"
 	"unilib/services"
@@ -201,6 +204,46 @@ func (bm *BeeManager) createAuthClient(processorSlug string) (*network.ConnWrapp
 	}
 
 	return cw, nil
+}
+
+func (bm *BeeManager) GetOutputFilePath(file common_dto.UnifiedFile, profile *messages.DeviceBackupSettingsMsg) *string {
+	if file.Type != "path" {
+		return nil
+	}
+
+	if !strings.HasPrefix(file.Value, "/") {
+		return nil
+	}
+
+	path := strings.Trim(file.Value, "/")
+	parts := strings.Split(path, "/")
+	if len(parts) < 2 {
+		return nil
+	}
+
+	for _, part := range parts {
+		if part == "." || part == ".." {
+			return nil
+		}
+	}
+
+	var rule *common_dto.BackupSettingsRule
+	for _, bind := range profile.BackupPaths {
+		if bind.Dir == parts[1] {
+			rule = &bind
+			break
+		}
+	}
+	if rule == nil {
+		return utils.Ptr(filepath.Join(bm.config.DownloadsPath, strings.Join(parts[2:], "/")))
+	}
+
+	ruleBase := rule.GetAbsolutePath()
+	if ruleBase == nil {
+		return nil
+	}
+
+	return utils.Ptr(filepath.Join(*ruleBase, strings.Join(parts[2:], "/")))
 }
 
 func (hm *BeeManager) buildConnWrapperHandlers() []messages.Message {

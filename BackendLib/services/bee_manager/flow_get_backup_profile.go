@@ -3,9 +3,18 @@ package bee_manager
 import (
 	"fmt"
 	"unilib/models/messages"
+	"unilib/utils"
 )
 
-func (bm *BeeManager) FlowGetBackupProfile() (*messages.DeviceBackupSettingsMsg, error) {
+var backupProfileCache = utils.NewCached[messages.DeviceBackupSettingsMsg](60)
+
+func (bm *BeeManager) FlowGetBackupProfile(forceUpdate bool) (*messages.DeviceBackupSettingsMsg, error) {
+	if !forceUpdate {
+		if profile := backupProfileCache.GetIfActual(); profile != nil {
+			return profile, nil
+		}
+	}
+
 	cw, err := bm.createAuthClient("GetBackupProfile")
 	if err != nil {
 		return nil, fmt.Errorf("cannot init client: %w", err)
@@ -18,6 +27,7 @@ func (bm *BeeManager) FlowGetBackupProfile() (*messages.DeviceBackupSettingsMsg,
 	}
 	switch m := msg.(type) {
 	case *messages.DeviceBackupSettingsMsg:
+		backupProfileCache.Set(m)
 		return m, nil
 	}
 

@@ -350,7 +350,7 @@ func BeeFlowGetBackupProfile() *C.char {
 		goto BeeGetBackupProfileExit
 	}
 
-	profile, err = bee.FlowGetBackupProfile()
+	profile, err = bee.FlowGetBackupProfile(true)
 	if err != nil {
 		result.Error = utils.Ptr(err.Error())
 	} else {
@@ -380,8 +380,8 @@ BeeGetBackupProfileExit:
 func BeeFlowSyncStart(in *C.char) *C.char {
 	var dto bridge.SyncTreeIn
 	var profile *messages.DeviceBackupSettingsMsg
-	var outboxFiles *common_dto.OutboxFiles
-	var inboxFiles *common_dto.OutboxFiles
+	var files *common_dto.OutboxFiles
+	var uploadFiles bool
 	var uploadedFiles []common_dto.UnifiedFileInfo
 	var ctx context.Context
 	var err error
@@ -403,35 +403,39 @@ func BeeFlowSyncStart(in *C.char) *C.char {
 		syncState.Mu.Unlock()
 	}
 
-	profile, err = bee.FlowGetBackupProfile()
+	profile, err = bee.FlowGetBackupProfile(true)
 	if err != nil {
 		return C.CString(fmt.Errorf("unable to retrieve backup profile: %w", err).Error())
 	}
 
 	if dto.InstantFiles != nil {
-		outboxFiles, err = bee.FlowGetTypeTree(dto.InstantFiles, "instant")
+		files, err = bee.FlowGetTypeTree(dto.InstantFiles, "instant")
 		if err != nil {
 			return C.CString(fmt.Errorf("unable to retrieve instant tree: %w", err).Error())
 		}
+		uploadFiles = true
 	} else if dto.UploadDiff {
-		outboxFiles, err = bee.FlowGetGetDiffTree(&profile.DeviceBackupSettings)
+		files, err = bee.FlowGetGetDiffTree(&profile.DeviceBackupSettings)
 		if err != nil {
 			return C.CString(fmt.Errorf("unable to retrieve diff tree: %w", err).Error())
 		}
+		uploadFiles = true
 	}
 
-	if outboxFiles == nil {
+	if files == nil {
 		if dto.DownloadFiles != nil {
-			inboxFiles, err = bee.FlowGetTypeTree(dto.DownloadFiles, "path")
+			files, err = bee.FlowGetTypeTree(dto.DownloadFiles, "path")
 			if err != nil {
 				return C.CString(fmt.Errorf("unable to retrieve path tree: %w", err).Error())
 			}
+			uploadFiles = false
 		} else if dto.DownloadNewerThanDays != nil {
+			uploadFiles = false
 			return C.CString("not implemented yet")
 		}
 	}
 
-	if outboxFiles == nil && inboxFiles == nil {
+	if files == nil {
 		return C.CString("nothing to do")
 	}
 
@@ -447,10 +451,10 @@ func BeeFlowSyncStart(in *C.char) *C.char {
 	syncState.OutState.Progress = &bridge.SyncStatusMessage{}
 	syncState.OutState.Result = &bridge.SyncTreeOut{}
 	go func() {
-		if outboxFiles != nil {
-			uploadedFiles, err = bee.FlowUploadFiles(ctx, outboxFiles.Files, notifyFunc)
-		} else if inboxFiles != nil {
-			uploadedFiles, err = bee.FlowDownloadFiles(ctx, inboxFiles.Files, notifyFunc)
+		if uploadFiles {
+			uploadedFiles, err = bee.FlowUploadFiles(ctx, files.Files, notifyFunc)
+		} else {
+			uploadedFiles, err = bee.FlowDownloadFiles(ctx, files.Files, notifyFunc)
 		}
 
 		syncState.Mu.Lock()
@@ -460,7 +464,7 @@ func BeeFlowSyncStart(in *C.char) *C.char {
 			}
 		}
 		if uploadedFiles != nil {
-			syncState.OutState.Result.FilesLeft = max(0, len(outboxFiles.Files)-len(uploadedFiles))
+			syncState.OutState.Result.FilesLeft = max(0, len(files.Files)-len(uploadedFiles))
 			syncState.OutState.Result.Files = make([]bridge.SyncTreeFileOut, len(uploadedFiles))
 			for i, file := range uploadedFiles {
 				syncState.OutState.Result.Files[i] = bridge.SyncTreeFileOut{
@@ -520,6 +524,49 @@ func BeeFlowSyncCancel() *C.char {
 
 	syncState.SyncFlowCancel()
 	return nil
+}
+
+//export BeeListTree
+func BeeListTree(in *C.char) *C.char {
+	var dto bridge.BeeListTreeIn
+
+	err := json.Unmarshal([]byte(C.GoString(in)), &dto)
+	if err != nil {
+		return C.CString(fmt.Errorf("unmarshall: %w", err).Error())
+	}
+
+	if bee == nil {
+		return C.CString("not running")
+	}
+
+	result := bridge.BeeListTreeOut{
+		Path: dto.Path,
+	}
+	entries, err := bee.FlowListTree(&common_dto.ListTreeRequest{
+		Path: dto.Path,
+	})
+
+	if err != nil {
+		result.Error = utils.Ptr(err.Error())
+	} else {
+		result.BeePath = entries.BeePath
+		result.Entries = make([]bridge.TreeEntry, len(entries.Entries))
+		for i, entry := range entries.Entries {
+			result.Entries[i] = bridge.TreeEntry{
+				Name:      entry.Name,
+				Size:      entry.Size,
+				IsDir:     entry.IsDir,
+				CreatedAt: entry.CreatedAt,
+			}
+		}
+	}
+
+	jsonData, err := json.Marshal(result)
+	if err != nil {
+		return nil
+	}
+
+	return C.CString(string(jsonData))
 }
 
 // CONSOLE

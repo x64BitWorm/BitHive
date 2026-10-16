@@ -157,7 +157,7 @@ func ConsoleWrapper() {
 					}
 					time.Sleep(10 * time.Second)
 				case "gbp":
-					profile, err := bee.FlowGetBackupProfile()
+					profile, err := bee.FlowGetBackupProfile(true)
 					if err != nil {
 						println("ERR:", err.Error())
 					}
@@ -167,7 +167,7 @@ func ConsoleWrapper() {
 				case "stop":
 					bee.Stop()
 				case "difftree":
-					profile, err := bee.FlowGetBackupProfile()
+					profile, err := bee.FlowGetBackupProfile(true)
 					if err != nil {
 						println("ERR:", err.Error())
 						continue
@@ -181,7 +181,7 @@ func ConsoleWrapper() {
 						println(file.Type, ": ", file.Value)
 					}
 				case "synctree":
-					profile, err := bee.FlowGetBackupProfile()
+					profile, err := bee.FlowGetBackupProfile(true)
 					if err != nil {
 						println("ERR:", err.Error())
 						continue
@@ -233,6 +233,22 @@ func ConsoleWrapper() {
 					}
 					for _, file := range files {
 						println(file.Type, file.Value, file.Size)
+					}
+				case "beepath":
+					profile, err := bee.FlowGetBackupProfile(true)
+					if err != nil {
+						println("ERR:", err.Error())
+						continue
+					}
+					path := bee.GetOutputFilePath(common_dto.UnifiedFile{
+						Type:  "path",
+						Value: lines[1],
+					}, profile)
+
+					if path != nil {
+						println(*path)
+					} else {
+						println("nil")
 					}
 				default:
 					println("unsupported command")

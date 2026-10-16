@@ -125,8 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     width: 60,
                     height: 60,
                     child: FloatingActionButton(
-                      onPressed: () =>
-                          context.read<HomeBloc>().add(HomeOpenFilesEvent()),
+                      onPressed: () => context.push("/explore"),
                       child: const Icon(Icons.explore, size: 40),
                     ),
                   )
@@ -196,6 +195,8 @@ class _HomeScreenState extends State<HomeScreen> {
               context.push("/help");
             } else if (value == 'logs') {
               context.push("/logs");
+            } else if (value == 'syncBack') {
+              context.read<HomeBloc>().add(HomeOpenFilesEvent());
             }
           },
           itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
@@ -206,6 +207,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   Icon(Icons.help_outline),
                   SizedBox(width: 12),
                   Text('Help'),
+                ],
+              ),
+            ),
+            const PopupMenuItem<String>(
+              value: 'syncBack',
+              child: Row(
+                children: [
+                  Icon(Icons.backup),
+                  SizedBox(width: 12),
+                  Text('Sync Back'),
                 ],
               ),
             ),
