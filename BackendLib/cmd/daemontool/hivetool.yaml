@@ -1,0 +1,6 @@
+working_path: "/var/lib/hive/internal/"
+content_path: "/var/lib/hive/content/"
+instant_path: "/var/lib/hive/downloads/"
+upload_blocked: false
+listen_interface: "0.0.0.0"
+listen_port: 13817

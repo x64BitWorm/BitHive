@@ -1,5 +1,7 @@
 package run
 
+// cls; go run cmd/nativelib/main.go --mode server
+
 import (
 	"bufio"
 	"context"

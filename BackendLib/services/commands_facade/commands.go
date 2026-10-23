@@ -1,16 +1,11 @@
-package main
-
-// cls; go run cmd/main.go --mode server
-
-/*
-#include "bridge.h"
-*/
-import "C"
+package commands_facade
 
 import (
 	"context"
-	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
+	"path/filepath"
 	"sync"
 	"time"
 	"unilib/models"
@@ -22,23 +17,50 @@ import (
 	"unilib/services"
 	"unilib/services/bee_manager"
 	"unilib/services/hive_manager"
-	"unilib/services/run"
 	"unilib/storage"
 	"unilib/utils"
 )
 
-var (
-	hive      *hive_manager.HiveManager
-	bee       *bee_manager.BeeManager
-	signupMgr *services.SignupManager
-
-	syncState *bee_manager_models.SyncProcessingState
-)
-
 // HIVE
 
-//export GetHiveStatus
-func GetHiveStatus() *C.char {
+func GetHiveContentStatus() (*bridge.ContentStatusOut, error) {
+	if hive == nil {
+		return nil, errors.New("hive not started")
+	}
+
+	contentPath := hive.GetContentPath()
+
+	var totalSize int64
+	var fileCount int
+
+	err := filepath.WalkDir(contentPath, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+
+		if !d.IsDir() {
+			info, err := d.Info()
+			if err != nil {
+				return err
+			}
+			totalSize += info.Size()
+			fileCount++
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &bridge.ContentStatusOut{
+		ContentSize:  totalSize,
+		ContentFiles: fileCount,
+	}, nil
+}
+
+func GetHiveStatus() bridge.GeneralStatusOut {
 	var result bridge.GeneralStatusOut
 	result.Active = hive != nil
 
@@ -46,27 +68,15 @@ func GetHiveStatus() *C.char {
 		result.IsWritable = utils.IsWritable(hive.GetContentPath())
 	}
 
-	jsonData, err := json.Marshal(result)
-	if err != nil {
-		return nil
-	}
-
-	return C.CString(string(jsonData))
+	return result
 }
 
-//export HiveStart
-func HiveStart(in *C.char) *C.char {
-	var dto bridge.HiveStartIn
-
+func HiveStart(dto bridge.HiveStartIn) error {
 	if hive != nil {
-		return C.CString("already started")
+		return errors.New("already started")
 	}
 
-	err := json.Unmarshal([]byte(C.GoString(in)), &dto)
-	if err != nil {
-		return C.CString(fmt.Errorf("unmarshall: %w", err).Error())
-	}
-
+	var err error
 	hive, err = hive_manager.NewHiveManager(&models.HiveConfig[hive_manager.ProcessorContext]{
 		WorkingPath:     dto.WorkingPath,
 		ContentPath:     dto.ContentPath,
@@ -86,21 +96,20 @@ func HiveStart(in *C.char) *C.char {
 		},
 	})
 	if err != nil {
-		return C.CString(fmt.Errorf("hive init: %w", err).Error())
+		return fmt.Errorf("hive init: %w", err)
 	}
 
 	err = hive.StartServer()
 	if err != nil {
-		return C.CString(fmt.Errorf("hive start: %w", err).Error())
+		return fmt.Errorf("hive start: %w", err)
 	}
 
 	return nil
 }
 
-//export HiveListDevices
-func HiveListDevices() *C.char {
+func HiveListDevices() (*bridge.HiveListDevicesOut, error) {
 	if hive == nil {
-		return C.CString("not running")
+		return nil, errors.New("not running")
 	}
 
 	devices := hive.Db.ListDevices()
@@ -111,25 +120,12 @@ func HiveListDevices() *C.char {
 		result.Devices = append(result.Devices, device)
 	}
 
-	jsonData, err := json.Marshal(result)
-	if err != nil {
-		return nil
-	}
-
-	return C.CString(string(jsonData))
+	return &result, nil
 }
 
-//export HiveUpdateDeviceSettings
-func HiveUpdateDeviceSettings(in *C.char) *C.char {
-	var dto bridge.HiveUpdateDeviceIn
-
+func HiveUpdateDeviceSettings(dto bridge.HiveUpdateDeviceIn) error {
 	if hive == nil {
-		return C.CString("hive not running")
-	}
-
-	err := json.Unmarshal([]byte(C.GoString(in)), &dto)
-	if err != nil {
-		return C.CString(fmt.Errorf("unmarshall: %w", err).Error())
+		return errors.New("hive not running")
 	}
 
 	saveDeviceDto := &common_dto.DeviceBackupSettings{
@@ -146,69 +142,55 @@ func HiveUpdateDeviceSettings(in *C.char) *C.char {
 			},
 		}
 	}
-	err = hive.Db.SaveDeviceBackupSettings(dto.DeviceId, saveDeviceDto)
+	err := hive.Db.SaveDeviceBackupSettings(dto.DeviceId, saveDeviceDto)
 	if err != nil {
-		return C.CString(fmt.Errorf("update backup settings: %w", err).Error())
+		return fmt.Errorf("update backup settings: %w", err)
 	}
 
 	err = hive.Db.SaveDeviceGeneralSettings(dto.DeviceId, dto.Name, common_dto.DevicePermissions(dto.Permissions))
 	if err != nil {
-		return C.CString(fmt.Errorf("update general settings: %w", err).Error())
+		return fmt.Errorf("update general settings: %w", err)
 	}
 
 	return nil
 }
 
-//export HiveStop
-func HiveStop() *C.char {
+func HiveStop() error {
 	if hive == nil {
-		return C.CString("not running")
+		return errors.New("not running")
 	}
 
 	err := hive.StopServer()
 	if err != nil {
-		return C.CString(fmt.Errorf("hive stop: %w", err).Error())
+		return fmt.Errorf("hive stop: %w", err)
 	}
 
 	hive = nil
 	return nil
 }
 
-//export HiveSignoutDevice
-func HiveSignoutDevice(in *C.char) *C.char {
-	var dto bridge.HiveSignoutDeviceIn
-
+func HiveSignoutDevice(dto bridge.HiveSignoutDeviceIn) error {
 	if hive == nil {
-		return C.CString("hive not running")
+		return errors.New("hive not running")
 	}
 
-	err := json.Unmarshal([]byte(C.GoString(in)), &dto)
+	err := hive.Db.DeleteDevice(dto.DeviceId)
 	if err != nil {
-		return C.CString(fmt.Errorf("unmarshall: %w", err).Error())
-	}
-
-	err = hive.Db.DeleteDevice(dto.DeviceId)
-	if err != nil {
-		return C.CString(fmt.Errorf("deleting device: %w", err).Error())
+		return fmt.Errorf("deleting device: %w", err)
 	}
 
 	return nil
 }
 
-//export NewDeviceStartListener
-func NewDeviceStartListener(cb C.DartCallback) {
-	signupMgr = services.NewSignupManager(func(token string) {
-		C.invoke_callback(cb, C.CString(token))
-	})
+func NewDeviceStartListener(cb func(token string)) {
+	signupMgr = services.NewSignupManager(cb)
 	hive.RegisterSignupCallback(signupMgr.NewRequest, time.Now().Add(time.Minute*5))
 }
 
-//export NewDevicePutInput
-func NewDevicePutInput(result C.char) {
-	signupMgr.ProcessRequest(result > 0)
+func NewDevicePutInput(result bool) {
+	signupMgr.ProcessRequest(result)
 }
 
-//export NewDeviceStopListener
 func NewDeviceStopListener() {
 	signupMgr.Terminate()
 	signupMgr = nil
@@ -217,26 +199,19 @@ func NewDeviceStopListener() {
 
 // BEE
 
-//export BeeStart
-func BeeStart(in *C.char) *C.char {
-	var dto bridge.BeeStartIn
-
+func BeeStart(dto bridge.BeeStartIn) error {
 	if bee != nil {
-		return C.CString("already started")
+		return errors.New("already started")
 	}
 
-	err := json.Unmarshal([]byte(C.GoString(in)), &dto)
-	if err != nil {
-		return C.CString(fmt.Errorf("unmarshall: %w", err).Error())
-	}
-
+	var err error
 	bee, err = bee_manager.NewBeeManager(&models.BeeConfig{
 		WorkingPath:   dto.WorkingPath,
 		DownloadsPath: dto.DownloadsPath,
 		Port:          int16(dto.ListenPort),
 	})
 	if err != nil {
-		return C.CString(fmt.Errorf("bee init: %w", err).Error())
+		return fmt.Errorf("bee init: %w", err)
 	}
 
 	syncState = &bee_manager_models.SyncProcessingState{}
@@ -244,103 +219,70 @@ func BeeStart(in *C.char) *C.char {
 	return nil
 }
 
-//export BeeStop
-func BeeStop() *C.char {
+func BeeStop() error {
 	if bee == nil {
-		return C.CString("not running")
+		return errors.New("not running")
 	}
 
 	bee.Stop()
-
 	bee = nil
 	return nil
 }
 
-//export BeeIsStarted
-func BeeIsStarted() *C.char {
+func BeeIsStarted() bridge.GeneralStatusOut {
 	var result bridge.GeneralStatusOut
 	result.Active = bee != nil
 
-	jsonData, err := json.Marshal(result)
-	if err != nil {
-		return nil
-	}
-
-	return C.CString(string(jsonData))
+	return result
 }
 
-//export BeeIsHiveAdded
-func BeeIsHiveAdded() *C.char {
+func BeeIsHiveAdded() (*bridge.GeneralStatusOut, error) {
 	if bee == nil {
-		return C.CString("not running")
+		return nil, errors.New("not running")
 	}
 
 	var result bridge.GeneralStatusOut
 	result.Active = bee.IsHiveAdded()
 
-	jsonData, err := json.Marshal(result)
-	if err != nil {
-		return nil
-	}
-
-	return C.CString(string(jsonData))
+	return &result, nil
 }
 
-//export BeeIsHostDetected
-func BeeIsHostDetected(in *C.char) *C.char {
-	var dto bridge.BeeIsHostDetectedIn
-
-	err := json.Unmarshal([]byte(C.GoString(in)), &dto)
-	if err != nil {
-		return C.CString(fmt.Errorf("unmarshall: %w", err).Error())
-	}
-
+func BeeIsHostDetected(dto bridge.BeeIsHostDetectedIn) (*bridge.GeneralStatusOut, error) {
 	if bee == nil {
-		return C.CString("not running")
+		return nil, errors.New("not running")
 	}
 
 	var result bridge.GeneralStatusOut
 	result.Active = bee.DetectHostAddress(dto.Address)
 
-	jsonData, err := json.Marshal(result)
-	if err != nil {
-		return nil
-	}
-
-	return C.CString(string(jsonData))
+	return &result, nil
 }
 
-//export BeeConnectStartListener
-func BeeConnectStartListener(cb C.DartCallback) {
-	signupMgr = services.NewSignupManager(func(token string) {
-		C.invoke_callback(cb, C.CString(token))
-	})
+func BeeConnectStartListener(cb func(token string)) {
+	signupMgr = services.NewSignupManager(cb)
 	bee.RegisterSignupCallback(signupMgr.NewRequest)
 }
 
-//export BeeConnectPutInput
-func BeeConnectPutInput(result C.char) {
-	signupMgr.ProcessRequest(result > 0)
+func BeeConnectPutInput(result bool) {
+	signupMgr.ProcessRequest(result)
 	signupMgr.Terminate()
 	signupMgr = nil
 }
 
-//export BeeFlowSignup
-func BeeFlowSignup() *C.char {
+func BeeFlowSignup() error {
 	if bee == nil {
-		return C.CString("not running")
+		return errors.New("not running")
 	}
 
 	err := bee.FlowSignup()
 	if err != nil {
-		return C.CString(fmt.Errorf("signup: %w", err).Error())
+		return fmt.Errorf("signup: %w", err)
 	}
 
 	return nil
 }
 
-//export BeeFlowGetBackupProfile
-func BeeFlowGetBackupProfile() *C.char {
+func BeeFlowGetBackupProfile() bridge.GetBackupProfileOut {
 	var result bridge.GetBackupProfileOut
 	var profile *messages.DeviceBackupSettingsMsg
 	var err error
@@ -368,17 +310,10 @@ func BeeFlowGetBackupProfile() *C.char {
 	}
 
 BeeGetBackupProfileExit:
-	jsonData, err := json.Marshal(result)
-	if err != nil {
-		return nil
-	}
-
-	return C.CString(string(jsonData))
+	return result
 }
 
-//export BeeFlowSyncStart
-func BeeFlowSyncStart(in *C.char) *C.char {
-	var dto bridge.SyncTreeIn
+func BeeFlowSyncStart(dto bridge.SyncTreeIn) error {
 	var profile *messages.DeviceBackupSettingsMsg
 	var files *common_dto.OutboxFiles
 	var uploadFiles bool
@@ -387,12 +322,7 @@ func BeeFlowSyncStart(in *C.char) *C.char {
 	var err error
 
 	if bee == nil {
-		return C.CString("not running")
-	}
-
-	err = json.Unmarshal([]byte(C.GoString(in)), &dto)
-	if err != nil {
-		return C.CString(fmt.Errorf("unmarshall: %w", err).Error())
+		return errors.New("not running")
 	}
 
 	notifyFunc := func(message bridge.SyncStatusMessage) {
@@ -405,19 +335,19 @@ func BeeFlowSyncStart(in *C.char) *C.char {
 
 	profile, err = bee.FlowGetBackupProfile(true)
 	if err != nil {
-		return C.CString(fmt.Errorf("unable to retrieve backup profile: %w", err).Error())
+		return fmt.Errorf("unable to retrieve backup profile: %w", err)
 	}
 
 	if dto.InstantFiles != nil {
 		files, err = bee.FlowGetTypeTree(dto.InstantFiles, "instant")
 		if err != nil {
-			return C.CString(fmt.Errorf("unable to retrieve instant tree: %w", err).Error())
+			return fmt.Errorf("unable to retrieve instant tree: %w", err)
 		}
 		uploadFiles = true
 	} else if dto.UploadDiff {
 		files, err = bee.FlowGetGetDiffTree(&profile.DeviceBackupSettings)
 		if err != nil {
-			return C.CString(fmt.Errorf("unable to retrieve diff tree: %w", err).Error())
+			return fmt.Errorf("unable to retrieve diff tree: %w", err)
 		}
 		uploadFiles = true
 	}
@@ -426,23 +356,23 @@ func BeeFlowSyncStart(in *C.char) *C.char {
 		if dto.DownloadFiles != nil {
 			files, err = bee.FlowGetTypeTree(dto.DownloadFiles, "path")
 			if err != nil {
-				return C.CString(fmt.Errorf("unable to retrieve path tree: %w", err).Error())
+				return fmt.Errorf("unable to retrieve path tree: %w", err)
 			}
 			uploadFiles = false
 		} else if dto.DownloadNewerThanDays != nil {
 			uploadFiles = false
-			return C.CString("not implemented yet")
+			return errors.New("not implemented yet")
 		}
 	}
 
 	if files == nil {
-		return C.CString("nothing to do")
+		return errors.New("nothing to do")
 	}
 
 	syncState.Mu.Lock()
 	if syncState.InProgress {
 		syncState.Mu.Unlock()
-		return C.CString("already started")
+		return errors.New("already started")
 	}
 	syncState.InProgress = true
 	syncState.Mu.Unlock()
@@ -484,8 +414,7 @@ func BeeFlowSyncStart(in *C.char) *C.char {
 	return nil
 }
 
-//export BeeFlowSyncStatus
-func BeeFlowSyncStatus() *C.char {
+func BeeFlowSyncStatus() bee_manager_models.SyncProcessingStateOut {
 	var result bee_manager_models.SyncProcessingStateOut
 	syncState.Mu.Lock()
 	result.Progress = syncState.OutState.Progress
@@ -494,16 +423,10 @@ func BeeFlowSyncStatus() *C.char {
 	}
 	syncState.Mu.Unlock()
 
-	jsonData, err := json.Marshal(result)
-	if err != nil {
-		return nil
-	}
-
-	return C.CString(string(jsonData))
+	return result
 }
 
-//export BeeFlowSyncWait
-func BeeFlowSyncWait() *C.char {
+func BeeFlowSyncWait() error {
 	syncState.Mu.Lock()
 	for syncState.InProgress {
 		syncState.Cond.Wait()
@@ -513,12 +436,11 @@ func BeeFlowSyncWait() *C.char {
 	return nil
 }
 
-//export BeeFlowSyncCancel
-func BeeFlowSyncCancel() *C.char {
+func BeeFlowSyncCancel() error {
 	syncState.Mu.Lock()
 	if !syncState.InProgress {
 		syncState.Mu.Unlock()
-		return C.CString("already stopped")
+		return errors.New("already stopped")
 	}
 	syncState.Mu.Unlock()
 
@@ -526,17 +448,9 @@ func BeeFlowSyncCancel() *C.char {
 	return nil
 }
 
-//export BeeListTree
-func BeeListTree(in *C.char) *C.char {
-	var dto bridge.BeeListTreeIn
-
-	err := json.Unmarshal([]byte(C.GoString(in)), &dto)
-	if err != nil {
-		return C.CString(fmt.Errorf("unmarshall: %w", err).Error())
-	}
-
+func BeeListTree(dto bridge.BeeListTreeIn) (*bridge.BeeListTreeOut, error) {
 	if bee == nil {
-		return C.CString("not running")
+		return nil, errors.New("not running")
 	}
 
 	result := bridge.BeeListTreeOut{
@@ -561,15 +475,5 @@ func BeeListTree(in *C.char) *C.char {
 		}
 	}
 
-	jsonData, err := json.Marshal(result)
-	if err != nil {
-		return nil
-	}
-
-	return C.CString(string(jsonData))
-}
-
-// CONSOLE
-func main() {
-	run.ConsoleWrapper()
+	return &result, nil
 }

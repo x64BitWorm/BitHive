@@ -63,3 +63,32 @@ func (bc *BeeConfig) Validate() error {
 
 	return nil
 }
+
+type ToolConfig struct {
+	WorkingPath     string `yaml:"working_path"`
+	ContentPath     string `yaml:"content_path"`
+	InstantPath     string `yaml:"instant_path"`
+	UploadBlocked   bool   `yaml:"upload_blocked"`
+	ListenInterface string `yaml:"listen_interface"`
+	ListenPort      int    `yaml:"listen_port"`
+}
+
+func (tc *ToolConfig) Validate() error {
+	if tc.WorkingPath == "" {
+		return fmt.Errorf("empty WorkingPath")
+	}
+	if tc.ContentPath == "" {
+		return fmt.Errorf("empty ContentPath")
+	}
+	if tc.InstantPath == "" {
+		return fmt.Errorf("empty InstantPath")
+	}
+	if tc.ListenInterface == "" {
+		return fmt.Errorf("empty ListenInterface")
+	}
+	if tc.ListenPort == 0 {
+		return fmt.Errorf("empty ListenPort")
+	}
+
+	return nil
+}

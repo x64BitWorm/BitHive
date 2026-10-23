@@ -19,5 +19,5 @@ foreach ($target in $targets) {
     $env:CGO_ENABLED = "1"
     $env:CC = "$NDK_PATH/$ndk_cc-clang"
     
-    go build -buildmode=c-shared -ldflags="-s -w -checklinkname=0" -o "../Frontend/bee/android/app/src/main/jniLibs/$android_arch/bithive.so" cmd/main.go
+    go build -buildmode=c-shared -ldflags="-s -w -checklinkname=0" -o "../Frontend/bee/android/app/src/main/jniLibs/$android_arch/bithive.so" cmd/nativelib/main.go
 }

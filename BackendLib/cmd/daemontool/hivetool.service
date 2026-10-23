@@ -1,0 +1,42 @@
+[Unit]
+Description=HiveTool backup daemon
+After=network.target local-fs.target
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=bithive
+Group=bithive
+
+RuntimeDirectory=hivetool
+RuntimeDirectoryMode=0750
+StateDirectory=hivetool
+StateDirectoryMode=0750
+
+ExecStart=/usr/local/bin/hivetool-amd64 --mode daemon --config /etc/hivetool/config.yaml
+
+Restart=on-failure
+RestartSec=2s
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+StandardOutput=journal
+StandardError=journal
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+
+ReadWritePaths=/var/lib/hive /run/hivetool /etc/hivetool/
+
+[Install]
+WantedBy=multi-user.target

@@ -3,4 +3,4 @@ $env:GOOS = "windows"
 $env:GOARCH = "amd64"
 $env:CC = ""
 
-go build -buildmode=c-shared -ldflags="-s -w" -o ../Frontend/hive/windows/libs/bithive.dll cmd/main.go
+go build -buildmode=c-shared -ldflags="-s -w" -o ../Frontend/hive/windows/libs/bithive.dll cmd/nativelib/main.go
