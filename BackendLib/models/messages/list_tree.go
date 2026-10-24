@@ -20,3 +20,6 @@ func (*ListTreeMsg) GetID() byte {
 func (*ListTreeMsg) GetEmpty() Message {
 	return &ListTreeMsg{}
 }
+func (*ListTreeMsg) GetMaxSize() int {
+	return 128 * 1024
+}

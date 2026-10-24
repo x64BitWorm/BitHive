@@ -15,8 +15,9 @@ type HiveConfig[T any] struct {
 	InstantPath   string
 	UploadBlocked bool
 
-	ListenInterface string
-	ListenPort      int16
+	ListenInterface  string
+	ListenPort       int16
+	DisableUdpBeacon bool
 
 	Processors []network.Processor[T]
 }
@@ -65,12 +66,13 @@ func (bc *BeeConfig) Validate() error {
 }
 
 type ToolConfig struct {
-	WorkingPath     string `yaml:"working_path"`
-	ContentPath     string `yaml:"content_path"`
-	InstantPath     string `yaml:"instant_path"`
-	UploadBlocked   bool   `yaml:"upload_blocked"`
-	ListenInterface string `yaml:"listen_interface"`
-	ListenPort      int    `yaml:"listen_port"`
+	WorkingPath      string `yaml:"working_path"`
+	ContentPath      string `yaml:"content_path"`
+	InstantPath      string `yaml:"instant_path"`
+	UploadBlocked    bool   `yaml:"upload_blocked"`
+	ListenInterface  string `yaml:"listen_interface"`
+	ListenPort       int    `yaml:"listen_port"`
+	DisableUdpBeacon bool   `yaml:"disable_udp_beacon"`
 }
 
 func (tc *ToolConfig) Validate() error {

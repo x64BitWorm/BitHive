@@ -13,3 +13,6 @@ func (*DeviceBackupSettingsMsg) GetID() byte {
 func (*DeviceBackupSettingsMsg) GetEmpty() Message {
 	return &DeviceBackupSettingsMsg{}
 }
+func (*DeviceBackupSettingsMsg) GetMaxSize() int {
+	return 128 * 1024
+}

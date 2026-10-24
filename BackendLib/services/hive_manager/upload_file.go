@@ -11,6 +11,7 @@ import (
 	"unilib/models/common_dto"
 	"unilib/models/messages"
 	"unilib/network"
+	"unilib/utils"
 )
 
 type UploadFile struct{}
@@ -129,6 +130,10 @@ func (p *UploadFile) getOutputFilePath(
 	profile *common_dto.DeviceBackupSettings,
 	uploadReq *messages.FileUploadMsg) *string {
 	var result string
+
+	if !utils.IsPathSafe(uploadReq.FileValue) {
+		return nil
+	}
 
 	if uploadReq.FileType == "instant" {
 		result = filepath.Join(config.InstantPath, filepath.Base(uploadReq.FileValue))

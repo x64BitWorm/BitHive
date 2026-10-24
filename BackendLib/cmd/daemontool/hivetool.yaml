@@ -4,3 +4,4 @@ instant_path: "/var/lib/hive/downloads/"
 upload_blocked: false
 listen_interface: "0.0.0.0"
 listen_port: 13817
+disable_udp_beacon: true

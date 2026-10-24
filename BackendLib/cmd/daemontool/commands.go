@@ -19,8 +19,9 @@ var (
 	cfg models.ToolConfig
 	srv *http.Server
 
-	signupStarted bool
-	signupToken   *string
+	signupStarted  bool
+	signupToken    *string
+	signupRemoteIP *string
 )
 
 func commandUpdate(args []string) bridge.CommandOut {
@@ -164,7 +165,9 @@ func commandSignup(args []string) bridge.CommandOut {
 		}
 		signupStarted = true
 		signupToken = nil
-		commands_facade.NewDeviceStartListener(func(token string) {
+		signupRemoteIP = nil
+		commands_facade.NewDeviceStartListener(func(token string, remoteIP string) {
+			signupRemoteIP = &remoteIP
 			signupToken = &token
 		})
 		return fromString("signup started")
@@ -177,7 +180,10 @@ func commandSignup(args []string) bridge.CommandOut {
 			if signupToken == nil {
 				return fromError(errors.New("no incoming request"))
 			}
-			return fromString("token - " + *signupToken)
+			return fromString(utils.AsTable([][]string{
+				{"TOKEN", *signupToken},
+				{"IP", *signupRemoteIP},
+			}))
 		case "approve", "decline":
 			if signupToken == nil {
 				return fromError(errors.New("no incoming request"))

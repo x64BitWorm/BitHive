@@ -64,8 +64,10 @@ func (bm *BeeManager) IsHiveAdded() bool {
 	return false
 }
 
-func (bm *BeeManager) RegisterSignupCallback(callback func(token string) bool) {
-	bm.signupCallback = callback
+func (bm *BeeManager) RegisterSignupCallback(callback func(args []any) bool) {
+	bm.signupCallback = func(token string) bool {
+		return callback([]any{token})
+	}
 }
 
 func (bm *BeeManager) RegisterSignalCallback(callback func(signal messages.Signal)) {

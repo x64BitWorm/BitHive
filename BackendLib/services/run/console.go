@@ -260,16 +260,22 @@ func ConsoleWrapper() {
 	}
 }
 
-func hiveSignupManagerCallback(token string) {
+func hiveSignupManagerCallback(args []any) {
+	token, ok1 := args[0].(string)
+	if !ok1 {
+		return
+	}
+
 	println("[HIVE] Signup request -", token, "('sign-answer true' for approve)")
 }
 
-func hiveSignupCallback(token string) bool {
-	println("[HIVE] signup verify -", token, "['true' for approve]")
-	return scanner.Scan() && scanner.Text() == "true"
-}
+func beeSignupCallback(args []any) bool {
+	token, ok1 := args[0].(string)
 
-func beeSignupCallback(token string) bool {
+	if !ok1 {
+		return false
+	}
+
 	println("[BEE] signup verify -", token, "['true' for approve]")
 	return scanner.Scan() && scanner.Text() == "true"
 }

@@ -17,3 +17,6 @@ func (*FileUploadMsg) GetID() byte {
 func (*FileUploadMsg) GetEmpty() Message {
 	return &FileUploadMsg{}
 }
+func (*FileUploadMsg) GetMaxSize() int {
+	return 2048
+}

@@ -32,7 +32,7 @@ func (p *Signup) Process(cw *network.ConnWrapper, prCtx ProcessorContext) (*netw
 	token := prCtx.Fields["TOKEN"]
 	secret := cm.ConvertToEmojiHash(cert, token)
 	status := messages.StatusSuccess
-	if !prCtx.Hive.signupCallback(secret) {
+	if !prCtx.Hive.signupCallback(secret, prCtx.RemoteAddr.String()) {
 		status = messages.StatusFail
 	}
 

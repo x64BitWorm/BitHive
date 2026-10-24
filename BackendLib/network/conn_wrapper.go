@@ -35,6 +35,9 @@ func (cw *ConnWrapper) Write(timeout int, msg messages.Message) error {
 	if err != nil {
 		return fmt.Errorf("cannot marshal message: %w", err)
 	}
+	if len(data) > 0xFFFFFF {
+		return fmt.Errorf("cannot write message (too long): %d", len(data))
+	}
 	prefix := make([]byte, 4)
 	prefix[0] = msg.GetID()
 	utils.PutUint24(prefix[1:], len(data))
@@ -62,6 +65,9 @@ func (cw *ConnWrapper) Read(timeout int, types ...messages.MsgType) (messages.Me
 	}
 	result := messageType.GetEmpty()
 	dataLen := utils.GetUint24(prefix[1:])
+	if dataLen > messageType.GetMaxSize() {
+		return nil, fmt.Errorf("message is too big: %d", dataLen)
+	}
 	data := make([]byte, dataLen)
 	_, err = io.ReadFull(*cw.Conn, data)
 	if err != nil {

@@ -4,7 +4,7 @@ import (
 	"sync"
 )
 
-type SignalCallback func(token string)
+type SignalCallback func(args []any)
 
 type SignupManager struct {
 	signalCB SignalCallback
@@ -24,7 +24,7 @@ func NewSignupManager(scb SignalCallback) *SignupManager {
 	return result
 }
 
-func (s *SignupManager) NewRequest(token string) bool {
+func (s *SignupManager) NewRequest(args []any) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -33,7 +33,7 @@ func (s *SignupManager) NewRequest(token string) bool {
 	}
 
 	s.requestInProgress = true
-	go s.signalCB(token)
+	go s.signalCB(args)
 	for s.requestInProgress {
 		s.cond.Wait()
 	}

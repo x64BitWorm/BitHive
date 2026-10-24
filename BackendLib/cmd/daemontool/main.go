@@ -17,6 +17,7 @@ import (
 	"unilib/models"
 	"unilib/models/bridge"
 	"unilib/services/commands_facade"
+	"unilib/utils"
 
 	"gopkg.in/yaml.v3"
 )
@@ -49,12 +50,13 @@ func daemonEntry(config string) error {
 	cfg = *c
 
 	err = commands_facade.HiveStart(bridge.HiveStartIn{
-		WorkingPath:     cfg.WorkingPath,
-		ContentPath:     cfg.ContentPath,
-		InstantPath:     cfg.InstantPath,
-		UploadBlocked:   cfg.UploadBlocked,
-		ListenInterface: cfg.ListenInterface,
-		ListenPort:      cfg.ListenPort,
+		WorkingPath:      cfg.WorkingPath,
+		ContentPath:      cfg.ContentPath,
+		InstantPath:      cfg.InstantPath,
+		UploadBlocked:    cfg.UploadBlocked,
+		ListenInterface:  cfg.ListenInterface,
+		ListenPort:       cfg.ListenPort,
+		DisableUdpBeacon: cfg.DisableUdpBeacon,
 	})
 	if err != nil {
 		return fmt.Errorf("cannot start hive: %w", err)
@@ -62,11 +64,7 @@ func daemonEntry(config string) error {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /execute", func(w http.ResponseWriter, r *http.Request) {
-		defer func() {
-			if r := recover(); r != nil {
-				fmt.Fprintln(os.Stderr, r)
-			}
-		}()
+		defer utils.TryRecover()
 
 		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 

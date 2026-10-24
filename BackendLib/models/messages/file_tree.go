@@ -11,3 +11,6 @@ func (*FileTreeMsg) GetID() byte {
 func (*FileTreeMsg) GetEmpty() Message {
 	return &FileTreeMsg{}
 }
+func (*FileTreeMsg) GetMaxSize() int {
+	return 8 * 1024 * 1024
+}

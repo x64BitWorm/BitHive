@@ -15,3 +15,6 @@ func (*Signal) GetID() byte {
 func (*Signal) GetEmpty() Message {
 	return &Signal{}
 }
+func (*Signal) GetMaxSize() int {
+	return 2048
+}

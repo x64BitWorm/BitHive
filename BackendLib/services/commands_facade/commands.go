@@ -78,12 +78,13 @@ func HiveStart(dto bridge.HiveStartIn) error {
 
 	var err error
 	hive, err = hive_manager.NewHiveManager(&models.HiveConfig[hive_manager.ProcessorContext]{
-		WorkingPath:     dto.WorkingPath,
-		ContentPath:     dto.ContentPath,
-		InstantPath:     dto.InstantPath,
-		UploadBlocked:   dto.UploadBlocked,
-		ListenInterface: dto.ListenInterface,
-		ListenPort:      int16(dto.ListenPort),
+		WorkingPath:      dto.WorkingPath,
+		ContentPath:      dto.ContentPath,
+		InstantPath:      dto.InstantPath,
+		UploadBlocked:    dto.UploadBlocked,
+		ListenInterface:  dto.ListenInterface,
+		ListenPort:       int16(dto.ListenPort),
+		DisableUdpBeacon: dto.DisableUdpBeacon,
 		Processors: []network.Processor[hive_manager.ProcessorContext]{
 			&hive_manager.Signup{},
 			&hive_manager.GetBackupProfile{},
@@ -182,8 +183,15 @@ func HiveSignoutDevice(dto bridge.HiveSignoutDeviceIn) error {
 	return nil
 }
 
-func NewDeviceStartListener(cb func(token string)) {
-	signupMgr = services.NewSignupManager(cb)
+func NewDeviceStartListener(cb func(token string, remoteIP string)) {
+	signupMgr = services.NewSignupManager(func(args []any) {
+		token, ok1 := args[0].(string)
+		remoteIP, ok2 := args[1].(string)
+
+		if ok1 && ok2 {
+			cb(token, remoteIP)
+		}
+	})
 	hive.RegisterSignupCallback(signupMgr.NewRequest, time.Now().Add(time.Minute*5))
 }
 
@@ -259,7 +267,13 @@ func BeeIsHostDetected(dto bridge.BeeIsHostDetectedIn) (*bridge.GeneralStatusOut
 }
 
 func BeeConnectStartListener(cb func(token string)) {
-	signupMgr = services.NewSignupManager(cb)
+	signupMgr = services.NewSignupManager(func(args []any) {
+		token, ok1 := args[0].(string)
+
+		if ok1 {
+			cb(token)
+		}
+	})
 	bee.RegisterSignupCallback(signupMgr.NewRequest)
 }
 

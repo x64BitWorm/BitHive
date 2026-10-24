@@ -14,3 +14,6 @@ func (*SimpleRequest) GetID() byte {
 func (*SimpleRequest) GetEmpty() Message {
 	return &SimpleRequest{}
 }
+func (*SimpleRequest) GetMaxSize() int {
+	return 128
+}

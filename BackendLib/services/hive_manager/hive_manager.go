@@ -35,13 +35,14 @@ type HiveManager struct {
 	connectedDevicesMutex sync.RWMutex
 
 	signupTill     *time.Time
-	signupCallback func(token string) bool
+	signupCallback func(token string, remoteIP string) bool
 }
 
 type ProcessorContext struct {
-	Fields   map[string]string
-	DeviceId *int
-	Hive     *HiveManager
+	Fields     map[string]string
+	DeviceId   *int
+	RemoteAddr net.Addr
+	Hive       *HiveManager
 }
 
 func NewHiveManager(config *models.HiveConfig[ProcessorContext]) (*HiveManager, error) {
@@ -75,7 +76,7 @@ func (hm *HiveManager) StartServer() error {
 		return fmt.Errorf("cannot initialize HiveManager: %w", err)
 	}
 
-	hm.server = network.NewTlsServer(hm.fileCertPath, hm.fileKeyPath, hm.initialConnectionProcessor)
+	hm.server = network.NewTlsServer(hm.fileCertPath, hm.fileKeyPath, 16, hm.initialConnectionProcessor)
 	err = hm.server.Serve(hm.config.ListenInterface, hm.config.ListenPort)
 	if err != nil {
 		return fmt.Errorf("cannot start server: %w", err)
@@ -83,9 +84,11 @@ func (hm *HiveManager) StartServer() error {
 
 	hm.Db = storage.NewHiveStorage(fp.Join(hm.config.WorkingPath, "sqlite.db"))
 
-	err = hm.findAgent.StartListener("BitHive")
-	if err != nil {
-		return fmt.Errorf("cannot start find agent: %w", err)
+	if !hm.config.DisableUdpBeacon {
+		err = hm.findAgent.StartListener("BitHive")
+		if err != nil {
+			return fmt.Errorf("cannot start find agent: %w", err)
+		}
 	}
 
 	return nil
@@ -110,8 +113,10 @@ func (hm *HiveManager) StopServer() error {
 	return nil
 }
 
-func (hm *HiveManager) RegisterSignupCallback(callback func(token string) bool, till time.Time) {
-	hm.signupCallback = callback
+func (hm *HiveManager) RegisterSignupCallback(callback func(args []any) bool, till time.Time) {
+	hm.signupCallback = func(token string, remoteIP string) bool {
+		return callback([]any{token, remoteIP})
+	}
 	hm.signupTill = &till
 }
 
@@ -141,6 +146,7 @@ func (hm *HiveManager) GetContentPath() string {
 }
 
 func (hm *HiveManager) initialConnectionProcessor(conn net.Conn) error {
+	defer utils.TryRecover()
 	defer conn.Close()
 	cw := network.NewConnWrapper(&conn, hm.buildConnWrapperHandlers())
 
@@ -163,9 +169,10 @@ func (hm *HiveManager) initialConnectionProcessor(conn net.Conn) error {
 				}
 			}
 			procCtx := ProcessorContext{
-				Fields:   m.Fields,
-				DeviceId: deviceId,
-				Hive:     hm,
+				Fields:     m.Fields,
+				DeviceId:   deviceId,
+				RemoteAddr: conn.RemoteAddr(),
+				Hive:       hm,
 			}
 			if _, err := proc.Process(cw, procCtx); err != nil {
 				return fmt.Errorf("error while processing %s: %w", m.ProcessorSlug, err)

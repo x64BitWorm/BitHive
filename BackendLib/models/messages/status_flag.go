@@ -16,3 +16,6 @@ func (*StatusFlag) GetID() byte {
 func (*StatusFlag) GetEmpty() Message {
 	return &StatusFlag{}
 }
+func (*StatusFlag) GetMaxSize() int {
+	return 128
+}

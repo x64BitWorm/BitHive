@@ -3,6 +3,7 @@ package utils
 import (
 	"fmt"
 	"os"
+	"strings"
 )
 
 func MapToFile(lines map[string]int, fileName string) {
@@ -38,5 +39,16 @@ func IsWritable(path string) bool {
 	tmpFile.Close()
 	os.Remove(tmpFile.Name())
 
+	return true
+}
+
+func IsPathSafe(path string) bool {
+	for _, part := range strings.FieldsFunc(path, func(r rune) bool {
+		return r == '/' || r == '\\'
+	}) {
+		if part == "." || part == ".." {
+			return false
+		}
+	}
 	return true
 }

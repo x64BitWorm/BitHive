@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"unilib/utils"
 )
 
 type ProcessorFunc func(net.Conn) error
@@ -13,6 +14,7 @@ type ProcessorFunc func(net.Conn) error
 type TlsServer struct {
 	CertFilePath        string
 	KeyFilePath         string
+	MaxConcurrency      int
 	ConnectionProcessor ProcessorFunc
 
 	lst      net.Listener
@@ -20,10 +22,11 @@ type TlsServer struct {
 	leafCert *x509.Certificate
 }
 
-func NewTlsServer(certFile, keyFile string, connectionProcessor ProcessorFunc) *TlsServer {
+func NewTlsServer(certFile, keyFile string, maxConcurrency int, connectionProcessor ProcessorFunc) *TlsServer {
 	return &TlsServer{
 		CertFilePath:        certFile,
 		KeyFilePath:         keyFile,
+		MaxConcurrency:      maxConcurrency,
 		ConnectionProcessor: connectionProcessor,
 	}
 }
@@ -41,12 +44,12 @@ func (ts *TlsServer) Serve(iface string, port int16) error {
 		//ClientAuth:   tls.RequireAndVerifyClientCert,
 	}
 
-	// todo listen only of wifi interface
 	ts.lst, err = tls.Listen("tcp", fmt.Sprintf("%s:%d", iface, port), config)
 	if err != nil {
 		return err
 	}
 
+	concurrencySem := make(chan struct{}, ts.MaxConcurrency)
 	go func() {
 		for !ts.closed {
 			conn, err := ts.lst.Accept()
@@ -56,6 +59,10 @@ func (ts *TlsServer) Serve(iface string, port int16) error {
 			}
 
 			go func() {
+				defer utils.TryRecover()
+				concurrencySem <- struct{}{}
+				defer func() { <-concurrencySem }()
+
 				if err := ts.ConnectionProcessor(conn); err != nil {
 					log.Printf("[HIVE][TLS_SERVER] error during processing - %s\n", err.Error())
 				}

@@ -11,3 +11,6 @@ func (*InitialHello) GetID() byte {
 func (*InitialHello) GetEmpty() Message {
 	return &InitialHello{}
 }
+func (*InitialHello) GetMaxSize() int {
+	return 2048
+}

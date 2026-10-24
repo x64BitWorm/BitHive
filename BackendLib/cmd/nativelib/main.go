@@ -88,7 +88,7 @@ func HiveSignoutDevice(in *C.char) *C.char {
 
 //export NewDeviceStartListener
 func NewDeviceStartListener(cb C.DartCallback) {
-	commands_facade.NewDeviceStartListener(func(token string) {
+	commands_facade.NewDeviceStartListener(func(token string, remoteIP string) {
 		C.invoke_callback(cb, C.CString(token))
 	})
 }
