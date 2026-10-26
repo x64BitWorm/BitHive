@@ -11,3 +11,5 @@ class SettingsSaveAndRestartEvent extends SettingsEvent {
     required this.maxSizeGb,
   });
 }
+
+class SettingsResetHiveEvent extends SettingsEvent {}

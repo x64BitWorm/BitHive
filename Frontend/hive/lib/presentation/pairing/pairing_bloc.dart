@@ -10,7 +10,7 @@ class PairingBloc extends Bloc<PairingEvent, PairingState> {
 
   PairingBloc() : super(PairingInitialState()) {
     on<PairingShowEvent>((event, emit) {
-      emit(PairingDisplayState(token: event.token));
+      emit(PairingDisplayState(token: event.token, beeIP: event.beeIP));
     });
 
     on<PairingDenyEvent>((event, emit) {

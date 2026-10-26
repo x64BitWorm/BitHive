@@ -2,8 +2,9 @@ abstract class PairingEvent {}
 
 class PairingShowEvent extends PairingEvent {
   final String token;
+  final String beeIP;
 
-  PairingShowEvent({required this.token});
+  PairingShowEvent({required this.token, required this.beeIP});
 }
 
 class PairingDenyEvent extends PairingEvent {}

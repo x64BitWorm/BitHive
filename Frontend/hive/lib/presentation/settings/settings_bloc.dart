@@ -6,11 +6,13 @@ import 'package:restart_app/restart_app.dart';
 
 import '../../main.dart';
 import '../../models/settings_model.dart';
+import '../../services/bridge_service.dart';
 import 'settings_event.dart';
 import 'settings_state.dart';
 
 class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   final SettingsService settingsService = getIt<SettingsService>();
+  final BridgeService bridgeService = getIt<BridgeService>();
 
   SettingsBloc() : super(SettingsInitState()) {
     on<SettingsInitEvent>((event, emit) async {
@@ -30,6 +32,16 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
         contentPath: event.contentPath,
         maxSizeGb: event.maxSizeGb,
       ));
+      await Restart.restartApp();
+    });
+
+    on<SettingsResetHiveEvent>((event, emit) async {
+      final err = bridgeService.hiveStop();
+      if (err != null) {
+        return;
+      }
+
+      await settingsService.resetHive();
       await Restart.restartApp();
     });
   }

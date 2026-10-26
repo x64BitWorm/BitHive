@@ -33,7 +33,7 @@ class InstantShareBloc extends Bloc<InstantShareEvent, InstantShareState> {
         files: files,
         progressBlock: ProgressBlock(title: 'Sharing...', value: 0, maxValue: 1),
       ));
-      var success = await workerService.processInstantSync(processProgressChange, instantFiles: files);
+      var (success, _) = await workerService.processInstantSync(processProgressChange, instantFiles: files);
       if (!success) {
         emit((state as InstantShareBaseState).copyWith(
           progressBlock: ProgressBlock(

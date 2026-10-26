@@ -11,7 +11,7 @@ import (
 	"unilib/services"
 )
 
-func (bm *BeeManager) FlowGetGetDiffTree(profile *common_dto.DeviceBackupSettings) (*common_dto.OutboxFiles, error) {
+func (bm *BeeManager) FlowGetGetDiffTree(profile *common_dto.DeviceBackupSettings, params common_dto.DiffTreeParams) (*common_dto.OutboxFiles, error) {
 	cw, err := bm.createAuthClient("GetDiffTree")
 	if err != nil {
 		return nil, fmt.Errorf("cannot init client: %w", err)
@@ -27,13 +27,14 @@ func (bm *BeeManager) FlowGetGetDiffTree(profile *common_dto.DeviceBackupSetting
 		beePaths = append(beePaths, *beePath)
 	}
 
-	tree, err := bm.fileTreeManager.GetFromPaths(beePaths, models.CALCULATE_SIZE_HASH)
+	tree, err := bm.fileTreeManager.GetFromPaths(beePaths, models.CALCULATE_SIZE_HASH, nil)
 	if err != nil {
 		return nil, fmt.Errorf("cannot obtain tree: %w", err)
 	}
 
 	err = cw.Write(10, &messages.FileTreeMsg{
-		Tree: tree,
+		Tree:   tree,
+		Params: params,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("cannot send file tree: %w", err)

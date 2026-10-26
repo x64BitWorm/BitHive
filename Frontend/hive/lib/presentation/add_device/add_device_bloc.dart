@@ -10,13 +10,13 @@ class AddDeviceBloc extends Bloc<AddDeviceEvent, AddDeviceState> {
 
   AddDeviceBloc() : super(AddDeviceInitialState()) {
     on<AddDeviceStartEvent>((context, emit) async {
-      bridgeService.newDeviceStartListener((token) {
-        add(AddDeviceApproveEvent(token: token));
+      bridgeService.newDeviceStartListener((token, beeIP) {
+        add(AddDeviceApproveEvent(token: token, beeIP: beeIP));
       });
     });
 
     on<AddDeviceApproveEvent>((context, emit) async {
-      emit(AddDeviceApproveState(token: context.token));
+      emit(AddDeviceApproveState(token: context.token, beeIP: context.beeIP));
     });
   }
 }

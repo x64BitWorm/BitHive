@@ -12,3 +12,13 @@ Future<String> getDesktopDownloads() async {
 
   throw Exception("Unsupported platform");
 }
+
+Future<void> clearFolder(String dirPath) async {
+  final dir = Directory(dirPath);
+
+  if (await dir.exists()) {
+    await for (final entity in dir.list(recursive: false)) {
+      await entity.delete(recursive: true);
+    }
+  }
+}

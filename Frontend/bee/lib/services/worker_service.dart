@@ -149,24 +149,24 @@ class WorkerService {
     }
   }
 
-  Future<bool> processInstantSync(void Function(SyncProcessingStateOut) ?onMessage, {List<String>? instantFiles}) async {
+  Future<(bool success, bool allSynced)> processInstantSync(void Function(SyncProcessingStateOut) ?onMessage, {List<String>? instantFiles}) async {
     _logService.log("[Instant] ${instantFiles == null ? "Sync" : "Share"} started");
 
     var isHostDetected = (await _bridgeService.beeIsHostDetected(IsHostDetectedIn())).active;
     if (!isHostDetected) {
       _logService.log("[Instant] Skip, host not detected");
-      return false;
+      return (false, false);
     }
 
     final profile = await _bridgeService.beeFlowGetBackupProfile();
     if (profile.error?.error != null) {
       _logService.log("[Instant] Skip, profile error '${profile.error?.error}'");
-      return false;
+      return (false, false);
     }
 
     if (profile.uploadBlocked) {
       _logService.log("[Instant] Start fail - uploadBlocked");
-      return false;
+      return (false, false);
     }
 
     var error = await _bridgeService.beeFlowSyncStart(SyncTreeIn(
@@ -176,7 +176,7 @@ class WorkerService {
     ));
     if (error != null) {
       _logService.log("[Instant] Start fail, '$error'");
-      return false;
+      return (false, false);
     }
 
     var counterHelper = SyncFilesCounterHelper();
@@ -199,13 +199,13 @@ class WorkerService {
     timer.cancel();
     if (error != null) {
       _logService.log("[Instant] Fail, '$error'");
-      return false;
+      return (false, false);
     }
 
     var result = (await _bridgeService.beeFlowSyncStatus()).result;
     if (result == null) {
       _logService.log("[Instant] Result is null");
-      return false;
+      return (false, false);
     }
     if (result.error?.error != null) {
       _logService.log("[Instant] Result error = ${result.error?.error}");
@@ -213,7 +213,7 @@ class WorkerService {
     await _settingsService.updateSyncStatus(0, 0);
 
     _logService.log("[Instant] Processed ${result.files?.length} files, ${result.getTotalSize() / (1024 * 1024)} mb");
-    return true;
+    return (true, (result.files?.length ?? 0) == 0);
   }
 
   Future<bool> cancelInstantSync() async {

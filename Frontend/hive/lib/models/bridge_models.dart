@@ -174,3 +174,17 @@ class HiveSignoutDeviceIn {
     'deviceId': id,
   };
 }
+
+class NewDeviceStartListenerOut {
+  final String token;
+  final String beeIP;
+
+  NewDeviceStartListenerOut({required this.token, required this.beeIP});
+
+  factory NewDeviceStartListenerOut.fromJson(Map<String, dynamic> json) {
+    return NewDeviceStartListenerOut(
+      token: json['token'] as String,
+      beeIP: json['beeIP'] as String,
+    );
+  }
+}

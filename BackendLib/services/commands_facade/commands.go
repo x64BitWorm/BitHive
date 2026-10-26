@@ -359,7 +359,9 @@ func BeeFlowSyncStart(dto bridge.SyncTreeIn) error {
 		}
 		uploadFiles = true
 	} else if dto.UploadDiff {
-		files, err = bee.FlowGetGetDiffTree(&profile.DeviceBackupSettings)
+		files, err = bee.FlowGetGetDiffTree(&profile.DeviceBackupSettings, common_dto.DiffTreeParams{
+			FromHiveToBee: false,
+		})
 		if err != nil {
 			return fmt.Errorf("unable to retrieve diff tree: %w", err)
 		}
@@ -374,8 +376,14 @@ func BeeFlowSyncStart(dto bridge.SyncTreeIn) error {
 			}
 			uploadFiles = false
 		} else if dto.DownloadNewerThanDays != nil {
+			files, err = bee.FlowGetGetDiffTree(&profile.DeviceBackupSettings, common_dto.DiffTreeParams{
+				FromHiveToBee:          true,
+				HiveFilesNewerThanDays: dto.DownloadNewerThanDays,
+			})
+			if err != nil {
+				return fmt.Errorf("unable to retrieve diff tree: %w", err)
+			}
 			uploadFiles = false
-			return errors.New("not implemented yet")
 		}
 	}
 

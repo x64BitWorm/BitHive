@@ -97,11 +97,15 @@ func (hm *HiveManager) StartServer() error {
 func (hm *HiveManager) StopServer() error {
 	err1 := hm.server.Stop()
 	err2 := hm.findAgent.StopListener()
+	err3 := hm.Db.Close()
 	if err1 != nil {
 		return err1
 	}
 	if err2 != nil {
 		return err2
+	}
+	if err3 != nil {
+		return err3
 	}
 
 	hm.connectedDevicesMutex.Lock()

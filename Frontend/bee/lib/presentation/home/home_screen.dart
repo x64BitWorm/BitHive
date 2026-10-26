@@ -74,7 +74,11 @@ class _HomeScreenState extends State<HomeScreen> {
                             Row(
                               mainAxisAlignment: .start,
                               children: [
-                                Icon(Icons.sync, size: 24),
+                                Icon(progressBar.status == .fail
+                                    ? Icons.warning
+                                    : progressBar.status == .done
+                                      ? Icons.done
+                                      : Icons.sync, size: 24),
                                 const SizedBox(width: 8),
                                 Text(
                                   progressBar.title,

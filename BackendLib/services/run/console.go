@@ -20,6 +20,7 @@ import (
 	"unilib/services"
 	"unilib/services/bee_manager"
 	"unilib/services/hive_manager"
+	"unilib/utils"
 )
 
 var scanner = bufio.NewScanner(os.Stdin)
@@ -174,7 +175,15 @@ func ConsoleWrapper() {
 						println("ERR:", err.Error())
 						continue
 					}
-					outboxFiles, err := bee.FlowGetGetDiffTree(&profile.DeviceBackupSettings)
+					syncBack := len(lines) > 1 && lines[1] == "back"
+					var params common_dto.DiffTreeParams
+					if syncBack {
+						params = common_dto.DiffTreeParams{
+							FromHiveToBee:          true,
+							HiveFilesNewerThanDays: utils.Ptr(90),
+						}
+					}
+					outboxFiles, err := bee.FlowGetGetDiffTree(&profile.DeviceBackupSettings, params)
 					if err != nil {
 						println("ERR:", err.Error())
 						continue
@@ -188,7 +197,7 @@ func ConsoleWrapper() {
 						println("ERR:", err.Error())
 						continue
 					}
-					outboxFiles, err := bee.FlowGetGetDiffTree(&profile.DeviceBackupSettings)
+					outboxFiles, err := bee.FlowGetGetDiffTree(&profile.DeviceBackupSettings, common_dto.DiffTreeParams{})
 					if err != nil {
 						println("ERR:", err.Error())
 						continue

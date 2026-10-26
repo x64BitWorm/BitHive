@@ -8,13 +8,14 @@ import 'pairing_state.dart';
 
 class PairingScreen extends StatelessWidget {
   final String token;
+  final String beeIP;
 
-  const PairingScreen({super.key, required this.token});
+  const PairingScreen({super.key, required this.token, required this.beeIP});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider<PairingBloc>(
-      create: (_) => PairingBloc()..add(PairingShowEvent(token: token)),
+      create: (_) => PairingBloc()..add(PairingShowEvent(token: token, beeIP: beeIP)),
       child: _PairingBody(),
     );
   }
@@ -47,11 +48,20 @@ class _PairingBody extends StatelessWidget {
                     'For a secure connection, please ensure your device displays the same emojis -'),
                 const SizedBox(height: 30),
                 Center(
-                  child: Text(
-                    state.token,
-                    style: const TextStyle(fontSize: 36.0),
-                    textAlign: TextAlign.center,
-                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        state.token,
+                        style: const TextStyle(fontSize: 36.0),
+                        textAlign: TextAlign.center,
+                      ),
+                      Text(
+                        "Bee IP is ${state.beeIP}",
+                        style: const TextStyle(fontSize: 18.0),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  )
                 ),
               ],
             ),

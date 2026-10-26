@@ -100,26 +100,28 @@ class HomeBloc extends Bloc<HomeEvent, HomeState>
             value: message.progress!.files,
             maxValue: message.progress!.filesTotal,
           )));
-        } else {
-          emit((state as HomeSetItemsState).zeroWith(progressBlock: true));
         }
       }
 
       emit((state as HomeSetItemsState).copyWith(
         progressBlock: ProgressBlock(title: 'Starting sync...', value: 0, maxValue: 1),
       ));
-      var success = await workerService.processInstantSync(processProgressChange);
+      var (success, allSynced) = await workerService.processInstantSync(processProgressChange);
       if (!success) {
         emit((state as HomeSetItemsState).copyWith(
           progressBlock: ProgressBlock(
-              title: 'Sync failed :(', value: 0, maxValue: 1),
+              title: 'Sync failed', value: 0, maxValue: 1, status: .fail),
         ));
-        await Future.delayed(const Duration(seconds: 3));
+        return;
       }
-      emit((state as HomeSetItemsState).zeroWith(progressBlock: true));
+      emit((state as HomeSetItemsState).copyWith(
+        progressBlock: ProgressBlock(
+            title: allSynced ? 'Already synced' : 'Sync completed', value: 0, maxValue: 1, status: .done),
+      ));
     });
 
     on<SyncStopEvent>((event, emit) async {
+      emit((state as HomeSetItemsState).zeroWith(progressBlock: true));
       await workerService.cancelInstantSync();
     });
   }

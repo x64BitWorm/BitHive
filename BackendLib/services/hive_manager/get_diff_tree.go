@@ -1,9 +1,11 @@
 package hive_manager
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"unilib/models"
+	"unilib/models/common_dto"
 	"unilib/models/messages"
 	"unilib/network"
 	"unilib/services"
@@ -35,14 +37,17 @@ func (p *GetDiffTree) Process(cw *network.ConnWrapper, prCtx ProcessorContext) (
 		return nil, fmt.Errorf("cannot read bee tree message: %w", err)
 	}
 	var beeTree services.FileTree
+	var params common_dto.DiffTreeParams
 	switch m := msg.(type) {
 	case *messages.FileTreeMsg:
 		beeTree = m.Tree
+		params = m.Params
 	default:
 		return nil, fmt.Errorf("wrong answer payload")
 	}
 
-	if !utils.IsWritable(prCtx.Hive.GetContentPath()) {
+	isWritable := utils.IsWritable(prCtx.Hive.GetContentPath())
+	if !params.FromHiveToBee && !isWritable {
 		err = cw.Write(10, &messages.FileTreeMsg{
 			Tree:       nil,
 			IsWritable: false,
@@ -53,18 +58,28 @@ func (p *GetDiffTree) Process(cw *network.ConnWrapper, prCtx ProcessorContext) (
 		return nil, nil
 	}
 
-	hiveTree, err := prCtx.Hive.fileTreeManager.GetFromPaths(hivePaths, models.CALCULATE_SIZE_HASH)
+	if !params.FromHiveToBee && params.HiveFilesNewerThanDays != nil {
+		return nil, errors.New("wrong params invariant")
+	}
+
+	hiveTree, err := prCtx.Hive.fileTreeManager.GetFromPaths(hivePaths, models.CALCULATE_SIZE_HASH, params.HiveFilesNewerThanDays)
 	if err != nil {
 		return nil, fmt.Errorf("cannot obtain tree: %w", err)
 	}
 
 	hiveTree = *hiveTree.AsNormalizedSlashes()
 	beeTree = *beeTree.AsNormalizedSlashes()
-	diffTree := prCtx.Hive.fileTreeManager.GetIncrementalDiff(hiveTree, beeTree, false)
+
+	var diffTree services.FileTree
+	if params.FromHiveToBee {
+		diffTree = prCtx.Hive.fileTreeManager.GetIncrementalDiff(beeTree, hiveTree, false)
+	} else {
+		diffTree = prCtx.Hive.fileTreeManager.GetIncrementalDiff(hiveTree, beeTree, false)
+	}
 
 	err = cw.Write(10, &messages.FileTreeMsg{
 		Tree:       diffTree,
-		IsWritable: true,
+		IsWritable: isWritable,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("cannot send file tree: %w", err)

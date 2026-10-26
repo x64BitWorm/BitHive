@@ -142,9 +142,10 @@ class BridgeService {
     return deserialize<GetHiveStatusOut>(result, GetHiveStatusOut.fromJson);
   }
 
-  void newDeviceStartListener(void Function(String) cb) {
-    final callbackPointer = NativeCallable<NativeFn>.listener((Pointer<Utf8> value) {
-      cb.call(value.toDartString());
+  void newDeviceStartListener(void Function(String, String) cb) {
+    final callbackPointer = NativeCallable<NativeFn>.listener((Pointer<Utf8> json) {
+      final dto = deserialize<NewDeviceStartListenerOut>(json.toDartString(), NewDeviceStartListenerOut.fromJson);
+      cb.call(dto.token, dto.beeIP);
     });
     _signupCallback(callbackPointer.nativeFunction);
   }

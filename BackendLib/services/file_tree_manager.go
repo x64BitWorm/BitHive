@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"path/filepath"
 	"strconv"
+	"time"
 )
 
 type FileTree map[string]int
@@ -24,8 +25,12 @@ func NewFileTreeManager() *FileTreeManager {
 	return &FileTreeManager{}
 }
 
-func (ftm *FileTreeManager) GetFromPaths(paths []string, calcHash bool) (FileTree, error) {
+func (ftm *FileTreeManager) GetFromPaths(paths []string, calcHash bool, newerThanDays *int) (FileTree, error) {
 	result := make(FileTree)
+	var afterDate time.Time
+	if newerThanDays != nil {
+		afterDate = time.Now().AddDate(0, 0, -*newerThanDays)
+	}
 
 	for idx, path := range paths {
 		pathLen := len(path)
@@ -34,9 +39,20 @@ func (ftm *FileTreeManager) GetFromPaths(paths []string, calcHash bool) (FileTre
 				return nil
 			}
 
+			var info fs.FileInfo
+			if calcHash || newerThanDays != nil {
+				info, err = d.Info()
+				if err != nil {
+					return nil
+				}
+			}
+
+			if newerThanDays != nil && info.ModTime().Before(afterDate) {
+				return nil
+			}
+
 			hash := 0
 			if calcHash {
-				info, _ := d.Info()
 				hash = int(info.Size())
 			}
 

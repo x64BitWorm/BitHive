@@ -40,7 +40,7 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
           if (state is AddDeviceApproveState) {
             Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => PairingScreen(token: state.token),
+                builder: (_) => PairingScreen(token: state.token, beeIP: state.beeIP),
               ),
             );
           }

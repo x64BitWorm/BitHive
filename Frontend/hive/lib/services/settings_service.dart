@@ -1,4 +1,6 @@
 import 'package:bit_hive/models/settings_model.dart';
+import 'package:bit_hive/utils/files.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:disks_desktop/disks_desktop.dart';
 import 'package:disk_space_2/disk_space_2.dart';
@@ -58,5 +60,14 @@ class SettingsService {
     }
 
     return p.join(maxMountPoint, "BitHive");
+  }
+
+  Future<void> resetHive() async {
+    final appDocumentsDir = (await getApplicationSupportDirectory()).path;
+    if (appDocumentsDir.isEmpty) {
+      return;
+    }
+
+    await clearFolder(appDocumentsDir);
   }
 }

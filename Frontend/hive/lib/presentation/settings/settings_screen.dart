@@ -84,6 +84,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                     ),
+                    Align(
+                      alignment: .bottomEnd,
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.red.shade900,
+                        ),
+                        onPressed: () => _showLeaveConfirmationDialog(context),
+                        child: Text('Reset Hive'),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -112,6 +122,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
           );
         },
       ),
+    );
+  }
+
+  void _showLeaveConfirmationDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('Confirmation'),
+          content: const Text(
+            'Do you want to reset Hive? It will delete all devices. Hive content data will NOT be deleted.',
+          ),
+          actions: <Widget>[
+            TextButton(
+              child: const Text('Cancel'),
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+              },
+            ),
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.red.shade900,
+              ),
+              child: const Text('Confirm'),
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                context.read<SettingsBloc>().add(SettingsResetHiveEvent());
+              },
+            ),
+          ],
+        );
+      },
     );
   }
 }

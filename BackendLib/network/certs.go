@@ -49,7 +49,7 @@ func (cg *CertificateManager) GeneratePair(certFilePath string, keyFilePath stri
 		SerialNumber: big.NewInt(1),
 		Subject:      pkix.Name{CommonName: "localhost"},
 		NotBefore:    time.Now(),
-		NotAfter:     time.Now().Add(365 * 24 * time.Hour),
+		NotAfter:     time.Now().Add(100 * 365 * 24 * time.Hour),
 		DNSNames:     []string{"localhost"},
 	}
 
