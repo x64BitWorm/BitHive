@@ -149,8 +149,20 @@ class WorkerService {
     }
   }
 
-  Future<(bool success, bool allSynced)> processInstantSync(void Function(SyncProcessingStateOut) ?onMessage, {List<String>? instantFiles}) async {
-    _logService.log("[Instant] ${instantFiles == null ? "Sync" : "Share"} started");
+  Future<(bool success, bool allSynced)> processInstantSync(void Function(SyncProcessingStateOut) ?onMessage, {List<String>? instantFiles, int? downloadNewerThanDays}) async {
+    if (instantFiles != null && downloadNewerThanDays != null) {
+      _logService.log("[Instant] Skip, wrong invariant");
+      return (false, false);
+    }
+
+    var operationName = "Sync";
+    if (instantFiles != null) {
+      operationName = "Share";
+    } else if (downloadNewerThanDays != null) {
+      operationName = "Sync back";
+    }
+
+    _logService.log("[Instant] $operationName started");
 
     var isHostDetected = (await _bridgeService.beeIsHostDetected(IsHostDetectedIn())).active;
     if (!isHostDetected) {
@@ -164,7 +176,7 @@ class WorkerService {
       return (false, false);
     }
 
-    if (profile.uploadBlocked) {
+    if (profile.uploadBlocked && downloadNewerThanDays == null) {
       _logService.log("[Instant] Start fail - uploadBlocked");
       return (false, false);
     }
@@ -172,7 +184,8 @@ class WorkerService {
     var error = await _bridgeService.beeFlowSyncStart(SyncTreeIn(
       deadlineSeconds: 8 * 60 * 60,
       instantFiles: instantFiles,
-      uploadDiff: instantFiles == null,
+      uploadDiff: instantFiles == null && downloadNewerThanDays == null,
+      downloadNewerThanDays: downloadNewerThanDays,
     ));
     if (error != null) {
       _logService.log("[Instant] Start fail, '$error'");

@@ -6,16 +6,17 @@ import 'package:fluttertoast/fluttertoast.dart';
 
 import '../../main.dart';
 import '../../models/bridge_models.dart';
+import '../../models/instant_share_call.dart';
 import '../../models/progress_block.dart';
 import '../../utils/files.dart';
 import 'instant_share_event.dart';
 import 'instant_share_state.dart';
 
 class InstantShareBloc extends Bloc<InstantShareEvent, InstantShareState> {
-  final List<String> files;
+  final InstantShareCall params;
   final WorkerService workerService = getIt<WorkerService>();
 
-  InstantShareBloc({required this.files}): super(InstantShareInitialState()) {
+  InstantShareBloc({required this.params}): super(InstantShareInitialState()) {
     on<InstantShareInitEvent>((event, emit) async {
       void processProgressChange(SyncProcessingStateOut message) async {
         if (message.progress != null) {
@@ -30,24 +31,28 @@ class InstantShareBloc extends Bloc<InstantShareEvent, InstantShareState> {
       }
 
       emit(InstantShareBaseState(
-        files: files,
         progressBlock: ProgressBlock(title: 'Sharing...', value: 0, maxValue: 1),
       ));
-      var (success, _) = await workerService.processInstantSync(processProgressChange, instantFiles: files);
+
+      var (success, _) = await workerService.processInstantSync(processProgressChange,
+        instantFiles: params.uploadFiles,
+        downloadNewerThanDays: params.downloadNewerThanDays,
+      );
       if (!success) {
         emit((state as InstantShareBaseState).copyWith(
           progressBlock: ProgressBlock(
-              title: 'Sharing failed :(', value: 0, maxValue: 1),
+              title: 'Sharing failed', value: 0, maxValue: 1, status: .fail),
         ));
         await Future.delayed(const Duration(seconds: 2));
+      } else {
+        await Fluttertoast.showToast(
+            msg: "Completed",
+            toastLength: Toast.LENGTH_SHORT,
+            gravity: ToastGravity.BOTTOM,
+            fontSize: 16.0
+        );
       }
 
-      await Fluttertoast.showToast(
-          msg: "Sharing completed",
-          toastLength: Toast.LENGTH_SHORT,
-          gravity: ToastGravity.BOTTOM,
-          fontSize: 16.0
-      );
       await Future.delayed(const Duration(milliseconds: 500));
       await SystemNavigator.pop();
     });

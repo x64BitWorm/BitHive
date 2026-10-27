@@ -1,9 +1,11 @@
 package common_dto
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 	"time"
+	"unilib/utils"
 )
 
 type DevicePermissions uint
@@ -46,6 +48,19 @@ func (dbs *DeviceBackupSettings) FindRule(fileType string, fileValue string) *Ba
 		}
 	}
 	return nil
+}
+
+func (dbs *DeviceBackupSettings) ToDownloadPath(fileType string, fileValue string) *string {
+	rule := dbs.FindRule(fileType, fileValue)
+	if rule == nil {
+		return nil
+	}
+
+	if rule.Type == "path" {
+		return utils.Ptr(fmt.Sprintf("/%%CURRENT%%/%s/%s", rule.Dir, fileValue[len(rule.Value)+1:]))
+	}
+
+	return utils.Ptr(fmt.Sprintf("/%%CURRENT%%/%s/%s", rule.Dir, fileValue[1:]))
 }
 
 type DeviceTreeEntry struct {

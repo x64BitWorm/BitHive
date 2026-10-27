@@ -71,7 +71,7 @@ func (bm *BeeManager) FlowDownloadFiles(ctx context.Context, files []common_dto.
 
 				downloadedFile, err := bm.flowDownloadFile(ctx, cw, task, profile)
 				if err != nil {
-					log.Printf("[BEE][DOWNLOAD_FILE] error during upload - %s, file %s\n", err.Error(), task.Value)
+					log.Printf("[BEE][DOWNLOAD_FILE] error during upload - %v, file %s\n", err, task.Value)
 					cw.Close()
 					cw = nil
 					continue

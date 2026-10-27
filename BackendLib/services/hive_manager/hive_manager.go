@@ -253,7 +253,12 @@ func (hm *HiveManager) HasPathAccess(path string, currentDevice *storage.Device)
 		}
 	}
 
-	device := hm.Db.FindDevice(nil, &parts[0])
+	deviceName := parts[0]
+	if deviceName == "%CURRENT%" {
+		deviceName = currentDevice.Name
+	}
+
+	device := hm.Db.FindDevice(nil, &deviceName)
 	if device == nil {
 		return nil
 	}
@@ -263,7 +268,7 @@ func (hm *HiveManager) HasPathAccess(path string, currentDevice *storage.Device)
 		return nil
 	}
 
-	if !(currentDevice.Permissions&uint(common_dto.PermReadAllDevicesContent) != 0 || parts[0] == currentDevice.Name) {
+	if !(currentDevice.Permissions&uint(common_dto.PermReadAllDevicesContent) != 0 || deviceName == currentDevice.Name) {
 		return nil
 	}
 

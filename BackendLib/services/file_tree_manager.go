@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -81,4 +82,17 @@ func (ftm *FileTreeManager) GetIncrementalDiff(from FileTree, to FileTree, inclu
 	}
 
 	return result
+}
+
+func (ftm *FileTreeManager) FilterHiveFiles(tree *FileTree) {
+	deleteKeys := make([]string, 0, len(*tree))
+	for file := range *tree {
+		if strings.HasSuffix(file, ".btat") {
+			deleteKeys = append(deleteKeys, file)
+		}
+	}
+
+	for _, key := range deleteKeys {
+		delete(*tree, key)
+	}
 }

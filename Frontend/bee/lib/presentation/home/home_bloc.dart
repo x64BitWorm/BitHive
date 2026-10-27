@@ -49,6 +49,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState>
       if (backupProfile != null) {
         locations = backupProfile.backupPaths.map((x) => x.dir).join(", ");
         everyStr = intDurationToHumanReadable(backupProfile.backupPeriod);
+      } else {
+        emitPresentation(HomeToastPresentationEvent(message: 'Backup profile is empty now'));
       }
 
       emit(
@@ -86,10 +88,6 @@ class HomeBloc extends Bloc<HomeEvent, HomeState>
           isHostDetected: isHostDetected,
         ),
       );
-    });
-
-    on<HomeOpenFilesEvent>((event, emit) async {
-      emitPresentation(HomeToastPresentationEvent(message: 'Coming soon!'));
     });
 
     on<SyncNowEvent>((event, emit) async {

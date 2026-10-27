@@ -209,10 +209,6 @@ func (bm *BeeManager) createAuthClient(processorSlug string) (*network.ConnWrapp
 }
 
 func (bm *BeeManager) GetOutputFilePath(file common_dto.UnifiedFile, profile *messages.DeviceBackupSettingsMsg) *string {
-	if file.Type != "path" {
-		return nil
-	}
-
 	if !strings.HasPrefix(file.Value, "/") {
 		return nil
 	}
@@ -230,14 +226,33 @@ func (bm *BeeManager) GetOutputFilePath(file common_dto.UnifiedFile, profile *me
 	}
 
 	var rule *common_dto.BackupSettingsRule
+	if file.Type == "path" {
+		for _, bind := range profile.BackupPaths {
+			if bind.Dir == parts[1] {
+				rule = &bind
+				break
+			}
+		}
+		if rule == nil {
+			return utils.Ptr(filepath.Join(bm.config.DownloadsPath, strings.Join(parts[2:], "/")))
+		}
+
+		ruleBase := rule.GetAbsolutePath()
+		if ruleBase == nil {
+			return nil
+		}
+
+		return utils.Ptr(filepath.Join(*ruleBase, strings.Join(parts[2:], "/")))
+	}
+
 	for _, bind := range profile.BackupPaths {
-		if bind.Dir == parts[1] {
+		if bind.Type == file.Type {
 			rule = &bind
 			break
 		}
 	}
 	if rule == nil {
-		return utils.Ptr(filepath.Join(bm.config.DownloadsPath, strings.Join(parts[2:], "/")))
+		return nil
 	}
 
 	ruleBase := rule.GetAbsolutePath()
@@ -245,7 +260,7 @@ func (bm *BeeManager) GetOutputFilePath(file common_dto.UnifiedFile, profile *me
 		return nil
 	}
 
-	return utils.Ptr(filepath.Join(*ruleBase, strings.Join(parts[2:], "/")))
+	return utils.Ptr(filepath.Join(*ruleBase, file.Value))
 }
 
 func (hm *BeeManager) buildConnWrapperHandlers() []messages.Message {

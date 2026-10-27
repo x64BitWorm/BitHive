@@ -1,0 +1,3 @@
+class SyncbackState {
+  SyncbackState();
+}

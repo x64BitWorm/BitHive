@@ -215,6 +215,46 @@ func ConsoleWrapper() {
 						}
 						synctreeCancel()
 					}()
+				case "syncback":
+					profile, err := bee.FlowGetBackupProfile(true)
+					if err != nil {
+						println("ERR:", err.Error())
+						continue
+					}
+					inboxFilesRaw, err := bee.FlowGetGetDiffTree(&profile.DeviceBackupSettings, common_dto.DiffTreeParams{
+						FromHiveToBee:          true,
+						HiveFilesNewerThanDays: utils.Ptr(90),
+					})
+					if err != nil {
+						println("ERR:", err.Error())
+						continue
+					}
+					inboxFiles := &common_dto.OutboxFiles{
+						Files: make([]common_dto.UnifiedFile, 0),
+					}
+					for _, file := range inboxFilesRaw.Files {
+						p := profile.DeviceBackupSettings.ToDownloadPath(file.Type, file.Value)
+						if p == nil {
+							continue
+						}
+						inboxFiles.Files = append(inboxFiles.Files, common_dto.UnifiedFile{
+							Type:  "path",
+							Value: *p,
+						})
+					}
+					var ctx context.Context
+					ctx, synctreeCancel = context.WithDeadline(context.Background(), time.Now().Add(10*time.Second))
+					go func() {
+						downloadedFiles, err := bee.FlowDownloadFiles(ctx, inboxFiles.Files, nil)
+						if err != nil {
+							println("ERR:", err.Error())
+							return
+						}
+						for _, file := range downloadedFiles {
+							println(file.Type, ": ", file.Value, ' ', file.Size)
+						}
+						synctreeCancel()
+					}()
 				case "synctree-cancel":
 					synctreeCancel()
 				case "list":

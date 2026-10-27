@@ -16,6 +16,8 @@ import 'package:bit_hive/presentation/settings/settings_bloc.dart';
 import 'package:bit_hive/presentation/settings/settings_screen.dart';
 import 'package:bit_hive/presentation/splash/splash_bloc.dart';
 import 'package:bit_hive/presentation/splash/splash_screen.dart';
+import 'package:bit_hive/presentation/syncback/syncback_bloc.dart';
+import 'package:bit_hive/presentation/syncback/syncback_screen.dart';
 import 'package:bit_hive/presentation/welcome/welcome_bloc.dart';
 import 'package:bit_hive/presentation/welcome/welcome_screen.dart';
 import 'package:bit_hive/services/bridge_service.dart';
@@ -31,6 +33,8 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
+
+import 'models/instant_share_call.dart';
 
 final RouteObserver<ModalRoute<void>> routeObserver = RouteObserver<ModalRoute<void>>();
 
@@ -178,9 +182,9 @@ class _MyAppState extends State<MyApp> {
           path: '/instant',
           name: 'instant',
           builder: (context, state) {
-            final files = state.extra as List<String>?;
+            final params = state.extra as InstantShareCall;
             return BlocProvider(
-              create: (context) => InstantShareBloc(files: files!),
+              create: (context) => InstantShareBloc(params: params),
               child: InstantShareScreen(),
             );
           },
@@ -195,6 +199,16 @@ class _MyAppState extends State<MyApp> {
             );
           },
         ),
+        GoRoute(
+          path: '/syncback',
+          name: 'syncback',
+          builder: (context, state) {
+            return BlocProvider(
+              create: (context) => SyncbackBloc(),
+              child: SyncbackScreen(),
+            );
+          },
+        ),
       ],
     );
 
@@ -202,10 +216,11 @@ class _MyAppState extends State<MyApp> {
       title: 'BitHive',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.cyan),
+        useMaterial3: true,
         textTheme: TextTheme(
           bodySmall: TextStyle(fontSize: 12.0),
           bodyMedium: TextStyle(fontSize: 18.0),
-          bodyLarge: TextStyle(fontSize: 28.0),
+          bodyLarge: TextStyle(fontSize: 20.0),
         ),
       ),
       routerConfig: router,

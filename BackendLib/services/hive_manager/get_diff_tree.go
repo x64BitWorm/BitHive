@@ -73,6 +73,7 @@ func (p *GetDiffTree) Process(cw *network.ConnWrapper, prCtx ProcessorContext) (
 	var diffTree services.FileTree
 	if params.FromHiveToBee {
 		diffTree = prCtx.Hive.fileTreeManager.GetIncrementalDiff(beeTree, hiveTree, false)
+		prCtx.Hive.fileTreeManager.FilterHiveFiles(&diffTree)
 	} else {
 		diffTree = prCtx.Hive.fileTreeManager.GetIncrementalDiff(hiveTree, beeTree, false)
 	}

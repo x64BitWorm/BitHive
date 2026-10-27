@@ -7,6 +7,7 @@ import 'package:flutter/widget_previews.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../models/instant_share_call.dart';
 import 'home_bloc.dart';
 import 'home_presentation_event.dart';
 import 'home_state.dart';
@@ -44,7 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
         } else if (event is SyncSettingsEvent) {
           context.push("/settings");
         } else if (event is FilesSharedEvent) {
-          context.go("/instant", extra: event.files);
+          context.go("/instant", extra: InstantShareCall(mode: .upload, uploadFiles: event.files));
         }
       },
       child: BlocBuilder<HomeBloc, HomeState>(
@@ -54,7 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
           final actionsAvailable =
               state is HomeSetItemsState && state.isHostDetected;
           return Scaffold(
-            appBar: _buildActionBar(),
+            appBar: _buildActionBar(actionsAvailable),
             body: Padding(
               padding: const EdgeInsets.all(8.0),
               child: Column(
@@ -189,7 +190,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  AppBarWidget _buildActionBar() {
+  AppBarWidget _buildActionBar(bool actionsAvailable) {
     return AppBarWidget(
       actions: [
         PopupMenuButton<String>(
@@ -200,7 +201,7 @@ class _HomeScreenState extends State<HomeScreen> {
             } else if (value == 'logs') {
               context.push("/logs");
             } else if (value == 'syncBack') {
-              context.read<HomeBloc>().add(HomeOpenFilesEvent());
+              context.push("/syncback");
             }
           },
           itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
@@ -214,16 +215,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-            const PopupMenuItem<String>(
-              value: 'syncBack',
-              child: Row(
-                children: [
-                  Icon(Icons.backup),
-                  SizedBox(width: 12),
-                  Text('Sync Back'),
-                ],
+            if (actionsAvailable)
+              const PopupMenuItem<String>(
+                value: 'syncBack',
+                child: Row(
+                  children: [
+                    Icon(Icons.backup),
+                    SizedBox(width: 12),
+                    Text('Sync Back'),
+                  ],
+                ),
               ),
-            ),
             const PopupMenuItem<String>(
               value: 'logs',
               child: Row(

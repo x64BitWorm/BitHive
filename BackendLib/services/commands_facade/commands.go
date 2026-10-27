@@ -376,12 +376,25 @@ func BeeFlowSyncStart(dto bridge.SyncTreeIn) error {
 			}
 			uploadFiles = false
 		} else if dto.DownloadNewerThanDays != nil {
-			files, err = bee.FlowGetGetDiffTree(&profile.DeviceBackupSettings, common_dto.DiffTreeParams{
+			filesRaw, err := bee.FlowGetGetDiffTree(&profile.DeviceBackupSettings, common_dto.DiffTreeParams{
 				FromHiveToBee:          true,
 				HiveFilesNewerThanDays: dto.DownloadNewerThanDays,
 			})
 			if err != nil {
 				return fmt.Errorf("unable to retrieve diff tree: %w", err)
+			}
+			files = &common_dto.OutboxFiles{
+				Files: make([]common_dto.UnifiedFile, 0),
+			}
+			for _, file := range filesRaw.Files {
+				p := profile.DeviceBackupSettings.ToDownloadPath(file.Type, file.Value)
+				if p == nil {
+					continue
+				}
+				files.Files = append(files.Files, common_dto.UnifiedFile{
+					Type:  "path",
+					Value: *p,
+				})
 			}
 			uploadFiles = false
 		}
