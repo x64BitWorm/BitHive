@@ -12,6 +12,7 @@ type DevicePermissions uint
 
 const (
 	PermReadAllDevicesContent DevicePermissions = 1 << iota
+	PermBackupContent
 )
 
 type BackupSettingsRule struct {

@@ -255,6 +255,22 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                                             ),
                                           ),
                                         ),
+                                        CheckboxListTile(
+                                          value: (_permissions & 2) != 0,
+                                          onChanged: (bool? value) {
+                                            setState(() {
+                                              _permissions = _permissions & ~2 | (value == true ? 2 : 0);
+                                            });
+                                          },
+                                          title: Tooltip(
+                                            message:
+                                            'Whether to keep a second copy of the content on an additional storage device',
+                                            child: Text(
+                                              "Backup content",
+                                              style: Theme.of(context,).textTheme.bodyMedium,
+                                            ),
+                                          ),
+                                        ),
                                         Align(
                                           alignment: Alignment.bottomRight,
                                           child: TextButton(

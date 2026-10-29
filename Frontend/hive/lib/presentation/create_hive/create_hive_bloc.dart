@@ -21,7 +21,8 @@ class CreateHiveBloc extends Bloc<CreateHiveEvent, CreateHiveState> {
       final directory = Directory(context.path);
       await directory.create(recursive: true);
       settingsService.setSettings(SettingsModel(
-          contentPath: context.path
+        contentPath: context.path,
+        backupContentPath: '',
       ));
       emit(CreateHiveProceedState());
     });

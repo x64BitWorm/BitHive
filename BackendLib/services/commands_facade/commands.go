@@ -78,13 +78,14 @@ func HiveStart(dto bridge.HiveStartIn) error {
 
 	var err error
 	hive, err = hive_manager.NewHiveManager(&models.HiveConfig[hive_manager.ProcessorContext]{
-		WorkingPath:      dto.WorkingPath,
-		ContentPath:      dto.ContentPath,
-		InstantPath:      dto.InstantPath,
-		UploadBlocked:    dto.UploadBlocked,
-		ListenInterface:  dto.ListenInterface,
-		ListenPort:       int16(dto.ListenPort),
-		DisableUdpBeacon: dto.DisableUdpBeacon,
+		WorkingPath:       dto.WorkingPath,
+		ContentPath:       dto.ContentPath,
+		BackupContentPath: dto.BackupContentPath,
+		InstantPath:       dto.InstantPath,
+		UploadBlocked:     dto.UploadBlocked,
+		ListenInterface:   dto.ListenInterface,
+		ListenPort:        int16(dto.ListenPort),
+		DisableUdpBeacon:  dto.DisableUdpBeacon,
 		Processors: []network.Processor[hive_manager.ProcessorContext]{
 			&hive_manager.Signup{},
 			&hive_manager.GetBackupProfile{},

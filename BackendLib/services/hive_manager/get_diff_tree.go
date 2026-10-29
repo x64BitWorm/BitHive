@@ -62,7 +62,7 @@ func (p *GetDiffTree) Process(cw *network.ConnWrapper, prCtx ProcessorContext) (
 		return nil, errors.New("wrong params invariant")
 	}
 
-	hiveTree, err := prCtx.Hive.fileTreeManager.GetFromPaths(hivePaths, models.CALCULATE_SIZE_HASH, params.HiveFilesNewerThanDays)
+	hiveTree, err := prCtx.Hive.fileTreeManager.GetFromPaths(hivePaths, models.CALCULATE_SIZE_HASH, params.HiveFilesNewerThanDays, true)
 	if err != nil {
 		return nil, fmt.Errorf("cannot obtain tree: %w", err)
 	}
@@ -72,10 +72,10 @@ func (p *GetDiffTree) Process(cw *network.ConnWrapper, prCtx ProcessorContext) (
 
 	var diffTree services.FileTree
 	if params.FromHiveToBee {
-		diffTree = prCtx.Hive.fileTreeManager.GetIncrementalDiff(beeTree, hiveTree, false)
+		diffTree = prCtx.Hive.fileTreeManager.GetIncrementalDiff(beeTree, hiveTree, int(services.DiffIncludeNew))
 		prCtx.Hive.fileTreeManager.FilterHiveFiles(&diffTree)
 	} else {
-		diffTree = prCtx.Hive.fileTreeManager.GetIncrementalDiff(hiveTree, beeTree, false)
+		diffTree = prCtx.Hive.fileTreeManager.GetIncrementalDiff(hiveTree, beeTree, int(services.DiffIncludeNew))
 	}
 
 	err = cw.Write(10, &messages.FileTreeMsg{

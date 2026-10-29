@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 Future<String> getDesktopDownloads() async {
@@ -21,4 +22,8 @@ Future<void> clearFolder(String dirPath) async {
       await entity.delete(recursive: true);
     }
   }
+}
+
+bool isFolderInside(String parentDir, String childDir) {
+  return p.isWithin(p.normalize(Directory(parentDir).path), p.normalize(Directory(childDir).path));
 }

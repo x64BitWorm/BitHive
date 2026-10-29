@@ -21,6 +21,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   late final TextEditingController _controllerSizeGb;
   String _contentPath = "";
+  String _backupContentPath = "";
 
   @override
   void initState() {
@@ -42,6 +43,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (state is SettingsLoadedState) {
           if (_contentPath != state.contentPath) {
             _contentPath = state.contentPath;
+          }
+          if (_backupContentPath != state.backupContentPath) {
+            _backupContentPath = state.backupContentPath;
           }
           _controllerSizeGb.text = state.maxSizeGb?.toString() ?? '';
         }
@@ -84,6 +88,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                     ),
+                    FolderInputWidget(
+                      initialValue: state.backupContentPath,
+                      label: 'Backup content path',
+                      hint: 'Second copy of content path (optional)',
+                      onChanged: (v) {
+                        _backupContentPath = v;
+                      },
+                    ),
                     Align(
                       alignment: .bottomEnd,
                       child: TextButton(
@@ -103,9 +115,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: FloatingActionButton(
                   onPressed: () {
                     final newPath = _contentPath;
+                    final newBackupPath = _backupContentPath;
                     final maxSizeGb = int.tryParse(_controllerSizeGb.text);
                     context.read<SettingsBloc>().add(
-                      SettingsSaveAndRestartEvent(contentPath: newPath, maxSizeGb: maxSizeGb),
+                      SettingsSaveAndRestartEvent(
+                          contentPath: newPath,
+                          backupContentPath: newBackupPath,
+                          maxSizeGb: maxSizeGb,
+                      ),
                     );
                   },
                   tooltip: 'Save & Restart',

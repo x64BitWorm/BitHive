@@ -45,10 +45,11 @@ func ConsoleWrapper() {
 			// TEST filepath.Join(wdPath, "testing", "server"),
 			WorkingPath: "C:\\Users\\Eax\\AppData\\Roaming\\com._64bitworm.bithive\\BitHive",
 			// TEST F:\\Projects\\Repos\\BitHive\\BackendLib\\testing\\server-content
-			ContentPath:     "C:\\BitHive",
-			InstantPath:     "C:\\BitHiveDownloads",
-			ListenInterface: "127.0.0.1",
-			ListenPort:      13817,
+			ContentPath:       "C:\\BitHive",
+			BackupContentPath: "C:\\BitHiveBackup",
+			InstantPath:       "C:\\BitHiveDownloads",
+			ListenInterface:   "127.0.0.1",
+			ListenPort:        13817,
 			Processors: []network.Processor[hive_manager.ProcessorContext]{
 				&hive_manager.Signup{},
 				&hive_manager.GetBackupProfile{},

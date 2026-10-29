@@ -26,7 +26,7 @@ func NewFileTreeManager() *FileTreeManager {
 	return &FileTreeManager{}
 }
 
-func (ftm *FileTreeManager) GetFromPaths(paths []string, calcHash bool, newerThanDays *int) (FileTree, error) {
+func (ftm *FileTreeManager) GetFromPaths(paths []string, calcHash bool, newerThanDays *int, includeIdx bool) (FileTree, error) {
 	result := make(FileTree)
 	var afterDate time.Time
 	if newerThanDays != nil {
@@ -57,7 +57,11 @@ func (ftm *FileTreeManager) GetFromPaths(paths []string, calcHash bool, newerTha
 				hash = int(info.Size())
 			}
 
-			result[strconv.Itoa(idx)+":"+path[pathLen:]] = hash
+			if includeIdx {
+				result[strconv.Itoa(idx)+":"+path[pathLen:]] = hash
+			} else {
+				result[path[pathLen:]] = hash
+			}
 			return nil
 		})
 		if err != nil {
@@ -68,16 +72,36 @@ func (ftm *FileTreeManager) GetFromPaths(paths []string, calcHash bool, newerTha
 	return result, nil
 }
 
-func (ftm *FileTreeManager) GetIncrementalDiff(from FileTree, to FileTree, includeChanges bool) FileTree {
+type DiffMethod int
+
+const (
+	DiffIncludeNew DiffMethod = 1 << iota
+	DiffDeleteMissing
+	DiffReplaceChanged
+)
+
+func (ftm *FileTreeManager) GetIncrementalDiff(from FileTree, to FileTree, diffMode int) FileTree {
 	result := make(FileTree)
+	includeNew := (diffMode & int(DiffIncludeNew)) != 0
+	deleteMissing := (diffMode & int(DiffDeleteMissing)) != 0
+	replaceChanged := (diffMode & int(DiffReplaceChanged)) != 0
 
 	for file := range to {
 		if hash, ok := from[file]; ok {
-			if includeChanges && hash != to[file] {
+			if replaceChanged && hash != to[file] {
 				result[file] = to[file]
 			}
 		} else {
-			result[file] = to[file]
+			if includeNew {
+				result[file] = to[file]
+			}
+		}
+	}
+	if deleteMissing {
+		for file := range from {
+			if _, ok := to[file]; !ok {
+				result[file] = -1 // Delete file
+			}
 		}
 	}
 

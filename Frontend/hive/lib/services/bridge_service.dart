@@ -124,6 +124,7 @@ class BridgeService {
     return _hiveStart(HiveStartIn(
       workingPath: appDocumentsDir,
       contentPath: settings.contentPath!,
+      backupContentPath: settings.backupContentPath!,
       instantPath: await getDesktopDownloads(),
       uploadBlocked: uploadBlocked,
       listenInterface: listeningInterface,

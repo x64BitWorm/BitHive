@@ -23,6 +23,7 @@ type HiveManager struct {
 	config          *models.HiveConfig[ProcessorContext]
 	Db              *storage.HiveStorage
 	fileTreeManager *services.FileTreeManager
+	backupManager   *services.BackupManager
 
 	fileCertPath string
 	fileKeyPath  string
@@ -91,10 +92,20 @@ func (hm *HiveManager) StartServer() error {
 		}
 	}
 
+	if hm.config.BackupContentPath != "" {
+		hm.backupManager = services.NewBackupManager(60, hm.config.ContentPath, hm.config.BackupContentPath,
+			hm.Db, hm.fileTreeManager)
+		hm.backupManager.Start()
+	}
+
 	return nil
 }
 
 func (hm *HiveManager) StopServer() error {
+	if hm.backupManager != nil {
+		hm.backupManager.Stop()
+		hm.backupManager = nil
+	}
 	err1 := hm.server.Stop()
 	err2 := hm.findAgent.StopListener()
 	err3 := hm.Db.Close()

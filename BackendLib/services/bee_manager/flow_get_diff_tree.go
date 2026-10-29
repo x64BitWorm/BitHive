@@ -27,7 +27,7 @@ func (bm *BeeManager) FlowGetGetDiffTree(profile *common_dto.DeviceBackupSetting
 		beePaths = append(beePaths, *beePath)
 	}
 
-	tree, err := bm.fileTreeManager.GetFromPaths(beePaths, models.CALCULATE_SIZE_HASH, nil)
+	tree, err := bm.fileTreeManager.GetFromPaths(beePaths, models.CALCULATE_SIZE_HASH, nil, true)
 	if err != nil {
 		return nil, fmt.Errorf("cannot obtain tree: %w", err)
 	}

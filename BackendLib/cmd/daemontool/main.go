@@ -50,13 +50,14 @@ func daemonEntry(config string) error {
 	cfg = *c
 
 	err = commands_facade.HiveStart(bridge.HiveStartIn{
-		WorkingPath:      cfg.WorkingPath,
-		ContentPath:      cfg.ContentPath,
-		InstantPath:      cfg.InstantPath,
-		UploadBlocked:    cfg.UploadBlocked,
-		ListenInterface:  cfg.ListenInterface,
-		ListenPort:       cfg.ListenPort,
-		DisableUdpBeacon: cfg.DisableUdpBeacon,
+		WorkingPath:       cfg.WorkingPath,
+		ContentPath:       cfg.ContentPath,
+		BackupContentPath: cfg.BackupContentPath,
+		InstantPath:       cfg.InstantPath,
+		UploadBlocked:     cfg.UploadBlocked,
+		ListenInterface:   cfg.ListenInterface,
+		ListenPort:        cfg.ListenPort,
+		DisableUdpBeacon:  cfg.DisableUdpBeacon,
 	})
 	if err != nil {
 		return fmt.Errorf("cannot start hive: %w", err)

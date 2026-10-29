@@ -58,6 +58,9 @@ func (p *UploadFile) Process(cw *network.ConnWrapper, prCtx ProcessorContext) (*
 		}
 
 		prCtx.Hive.Db.UpdateDeviceLastUploadDate(*prCtx.DeviceId, time.Now())
+		if prCtx.Hive.backupManager != nil {
+			prCtx.Hive.backupManager.NotifyAboutNewFiles()
+		}
 	}
 }
 
