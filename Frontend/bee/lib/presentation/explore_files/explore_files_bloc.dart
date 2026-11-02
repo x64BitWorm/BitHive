@@ -17,33 +17,48 @@ import 'explore_files_state.dart';
 class ExploreFilesBloc extends Bloc<ExploreFilesEvent, ExploreFilesState> {
   final WorkerService workerService = getIt<WorkerService>();
   final BridgeService bridgeService = getIt<BridgeService>();
+  ListTreeOut? lastTree;
+  String? filterStr;
 
   ExploreFilesBloc() : super(ExploreFilesInitialState()) {
     on<ExploreFilesReloadEvent>((event, emit) async {
-      var tree = await bridgeService.beeListTree(ListTreeIn(path: event.path));
-      if (tree.error != null) {
-        Fluttertoast.showToast(msg: "Unable to show tree - ${tree.error}");
+      ListTreeOut? tree = lastTree;
+
+      if (!event.soft) {
+        tree = await bridgeService.beeListTree(ListTreeIn(path: event.path));
+        if (tree.error != null) {
+          Fluttertoast.showToast(msg: "Unable to show tree - ${tree.error}");
+          return;
+        }
+
+        tree.entries.sort((a, b) {
+          if (a.isDir && !b.isDir) {
+            return -1;
+          }
+          if (!a.isDir && b.isDir) {
+            return 1;
+          }
+
+          return a.name.compareTo(b.name);
+        });
+
+        lastTree = tree;
+      }
+
+      if (tree == null) {
         return;
       }
 
       var existingFiles = (await listExistingFiles(tree.beePath))
           .map((path) => extractName(path)).toSet();
 
-      tree.entries.sort((a, b) {
-        if (a.isDir && !b.isDir) {
-          return -1;
-        }
-        if (!a.isDir && b.isDir) {
-          return 1;
-        }
-
-        return a.name.compareTo(b.name);
-      });
-
       emit(ExploreFilesBaseState(
         path: tree.path,
         beePath: tree.beePath,
-        entries: tree.entries.map((entry) => ListTreeEntryDto(
+        filter: filterStr,
+        entries: tree.entries
+            .where((entry) => filterStr == null || entry.name.toLowerCase().contains(filterStr!.toLowerCase()))
+            .map((entry) => ListTreeEntryDto(
           name: entry.name,
           size: entry.size,
           isDir: entry.isDir,
@@ -63,6 +78,7 @@ class ExploreFilesBloc extends Bloc<ExploreFilesEvent, ExploreFilesState> {
         emit(ExploreFilesBaseState(
           path: s.path,
           beePath: s.beePath,
+          filter: filterStr,
           entries: entries,
         ));
 
@@ -85,9 +101,14 @@ class ExploreFilesBloc extends Bloc<ExploreFilesEvent, ExploreFilesState> {
         emit(ExploreFilesBaseState(
           path: s.path,
           beePath: s.beePath,
+          filter: filterStr,
           entries: entries,
         ));
       }
+    });
+
+    on<ExploreFilesFilterChangedEvent>((event, emit) async {
+      filterStr = event.filter;
     });
   }
 

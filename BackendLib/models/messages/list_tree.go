@@ -21,5 +21,5 @@ func (*ListTreeMsg) GetEmpty() Message {
 	return &ListTreeMsg{}
 }
 func (*ListTreeMsg) GetMaxSize() int {
-	return 128 * 1024
+	return 1024 * 1024
 }

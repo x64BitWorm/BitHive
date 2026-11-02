@@ -83,10 +83,10 @@ func (p *ListTree) Process(cw *network.ConnWrapper, prCtx ProcessorContext) (*ne
 		}
 	}
 
-	err = cw.Write(2, &messages.ListTreeMsg{
+	err = cw.WriteEx(2, &messages.ListTreeMsg{
 		Path:    path,
 		Entries: entries,
-	})
+	}, true)
 	if err != nil {
 		return nil, fmt.Errorf("cannot send response: %w", err)
 	}

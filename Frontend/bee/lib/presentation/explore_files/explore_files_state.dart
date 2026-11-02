@@ -7,7 +7,8 @@ class ExploreFilesInitialState extends ExploreFilesState {}
 class ExploreFilesBaseState extends ExploreFilesState {
   final String path;
   final String? beePath;
+  final String? filter;
   final List<ListTreeEntryDto> entries;
 
-  ExploreFilesBaseState({required this.path, this.beePath, required this.entries});
+  ExploreFilesBaseState({required this.path, this.beePath, this.filter, required this.entries});
 }

@@ -6,6 +6,7 @@ import '../../models/explore_files_models.dart';
 import '../../utils/date.dart';
 import '../../utils/files.dart';
 import '../../widgets/appbar_widget.dart';
+import '../../widgets/string_dialog.dart';
 import 'explore_files_bloc.dart';
 import 'explore_files_event.dart';
 import 'explore_files_state.dart';
@@ -38,7 +39,37 @@ class _ExploreFilesScreenState extends State<ExploreFilesScreen> {
       builder: (BuildContext context, ExploreFilesState state) {
         final tree = state is ExploreFilesBaseState ? state : null;
         return Scaffold(
-          appBar: AppBarWidget(caption: 'Explore'),
+          appBar: AppBarWidget(caption: 'Explore', actions: [
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert),
+              onSelected: (String value) async {
+                if (value == 'filter' && tree != null) {
+                  final filter = await showTextInputDialog(context, "Filter by name", tree.filter ?? "");
+                  if (filter == null) {
+                    return;
+                  }
+                  context.read<ExploreFilesBloc>().add(
+                    ExploreFilesFilterChangedEvent(filter: filter),
+                  );
+                  context.read<ExploreFilesBloc>().add(
+                    ExploreFilesReloadEvent(path: tree.path, soft: true),
+                  );
+                }
+              },
+              itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                const PopupMenuItem<String>(
+                  value: 'filter',
+                  child: Row(
+                    children: [
+                      Icon(Icons.find_in_page),
+                      SizedBox(width: 12),
+                      Text('Filter'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ]),
           body: Padding(
             padding: const EdgeInsets.all(10.0),
             child: Column(
