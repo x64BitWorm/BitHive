@@ -16,13 +16,13 @@ String intDurationToHumanReadable(int ticks) {
   return '${days.toStringAsFixed(1)} Days';
 }
 
-String formatDate(DateTime? date) {
+String formatDate(DateTime? date, {bool includeYear = false}) {
   if (date == null) return '-';
   const months = [
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
   ];
-  return '${date.day} ${months[date.month - 1]}, '
+  return '${date.day} ${months[date.month - 1]}${includeYear ? (" ${date.year}") : ""}, '
       '${date.hour.toString().padLeft(2, '0')}:'
       '${date.minute.toString().padLeft(2, '0')}';
 }

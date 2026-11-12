@@ -2,6 +2,8 @@ package commands_facade
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -215,9 +217,10 @@ func BeeStart(dto bridge.BeeStartIn) error {
 
 	var err error
 	bee, err = bee_manager.NewBeeManager(&models.BeeConfig{
-		WorkingPath:   dto.WorkingPath,
-		DownloadsPath: dto.DownloadsPath,
-		Port:          int16(dto.ListenPort),
+		WorkingPath:    dto.WorkingPath,
+		DownloadsPath:  dto.DownloadsPath,
+		EncryptWithKey: dto.EncryptWithKey,
+		Port:           int16(dto.ListenPort),
 	})
 	if err != nil {
 		return fmt.Errorf("bee init: %w", err)
@@ -512,4 +515,86 @@ func BeeListTree(dto bridge.BeeListTreeIn) (*bridge.BeeListTreeOut, error) {
 	}
 
 	return &result, nil
+}
+
+func BeeKeysCommand(dto bridge.BeeKeysCommandIn) *bridge.BeeKeysCommandOut {
+	result := bridge.BeeKeysCommandOut{}
+
+	if bee == nil {
+		result.Error = utils.Ptr("not running")
+		return &result
+	}
+
+	switch dto.Command {
+	case "list":
+		keys := bee.Db.ListKeys()
+		if keys == nil {
+			result.Error = utils.Ptr("cannot get keys list")
+			return &result
+		}
+		result.Keys = make([]bridge.BeeKeyPair, 0, len(keys))
+		for id, v := range keys {
+			value := hex.EncodeToString(v.Value)
+			result.Keys = append(result.Keys, bridge.BeeKeyPair{
+				Id:        id,
+				Value:     value,
+				CreatedAt: &v.CreatedAt,
+			})
+		}
+	case "add":
+		id := dto.Id
+		value := dto.Value
+		if id == "" {
+			idBytes := make([]byte, 4)
+			_, err := rand.Read(idBytes)
+			if err != nil {
+				result.Error = utils.Ptr("ID: cannot generate")
+				return &result
+			}
+			id = hex.EncodeToString(idBytes)
+		}
+		if value == "" {
+			valueBytes := make([]byte, 32)
+			_, err := rand.Read(valueBytes)
+			if err != nil {
+				result.Error = utils.Ptr("VALUE: cannot generate")
+				return &result
+			}
+			value = hex.EncodeToString(valueBytes)
+		}
+
+		bytes, err := hex.DecodeString(id)
+		if err != nil {
+			result.Error = utils.Ptr("ID: cannot decode")
+			return &result
+		}
+		if len(bytes) != 4 {
+			result.Error = utils.Ptr("ID: 4 bytes required (for example ff442233)")
+			return &result
+		}
+		bytes, err = hex.DecodeString(value)
+		if err != nil {
+			result.Error = utils.Ptr("VALUE: cannot decode")
+			return &result
+		}
+		if len(bytes) != 32 {
+			result.Error = utils.Ptr("VALUE: 32 bytes required")
+			return &result
+		}
+
+		if err := bee.Db.KeyAdd(id, value); err != nil {
+			result.Error = utils.Ptr(err.Error())
+			return &result
+		}
+	case "remove":
+		if err := bee.Db.KeyRemove(dto.Id); err != nil {
+			result.Error = utils.Ptr(err.Error())
+			return &result
+		}
+	default:
+		result.Error = utils.Ptr("unknown command")
+		return &result
+	}
+
+	return &result
 }

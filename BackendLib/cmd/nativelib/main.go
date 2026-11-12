@@ -248,6 +248,17 @@ func BeeListTree(in *C.char) *C.char {
 	return ToNativeJson(*result)
 }
 
+//export BeeKeysCommand
+func BeeKeysCommand(in *C.char) *C.char {
+	dto := FromNativeJson[bridge.BeeKeysCommandIn](in)
+	if dto == nil {
+		return C.CString("unmarshall error")
+	}
+
+	result := commands_facade.BeeKeysCommand(*dto)
+	return ToNativeJson(*result)
+}
+
 func ToNativeJson[T any](result T) *C.char {
 	jsonData, err := json.Marshal(result)
 	if err != nil {

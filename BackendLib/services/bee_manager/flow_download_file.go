@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"unilib/models/common_dto"
 	"unilib/models/messages"
 	"unilib/network"
+	"unilib/services/encryption"
 
 	"golang.org/x/sync/errgroup"
 )
@@ -126,7 +128,6 @@ func (bm *BeeManager) flowDownloadFile(ctx context.Context, cw *network.ConnWrap
 	if err != nil {
 		return nil, fmt.Errorf("cannot open file for writing: %w", err)
 	}
-	defer f.Close()
 
 	err = cw.Write(2, &messages.FileUploadMsg{
 		FileType:  file.Type,
@@ -153,12 +154,28 @@ func (bm *BeeManager) flowDownloadFile(ctx context.Context, cw *network.ConnWrap
 	}
 
 	buf := make([]byte, flowDownloadFilesBufferBytes)
-	readBytes := answer.FileSize - offset
+	remainBytes := int64(0)
+	plainSize := answer.FileSize
+
+	header := encryption.ParseHeader(answer.Header)
+	if header == nil {
+		remainBytes = answer.FileSize - offset
+	} else {
+		fInOffset, _ := encryption.GetOffsetFromPlainFile(offset)
+		remainBytes = answer.FileSize - fInOffset
+		plainSize = encryption.GetPlainSizeFromEncrypted(answer.FileSize)
+	}
+	ef, err := bm.encryptor.CreateDecryptorFile(f, header, offset, plainSize)
+	if err != nil {
+		return nil, fmt.Errorf("cannot create decryptor file: %w", err)
+	}
+
 	totalRead := int64(0)
-	for readBytes > 0 {
+	for remainBytes > 0 {
 		(*cw.Conn).SetReadDeadline(time.Now().Add(1 * time.Second))
 		count, err := (*cw.Conn).Read(buf)
 		if err != nil {
+			ef.Close()
 			return nil, fmt.Errorf("cannot read bytes portion: %w", err)
 		}
 
@@ -166,16 +183,20 @@ func (bm *BeeManager) flowDownloadFile(ctx context.Context, cw *network.ConnWrap
 			break
 		}
 
-		_, err = f.Write(buf[:count])
+		_, err = ef.Write(buf[:count])
 		if err != nil {
+			ef.Close()
 			return nil, fmt.Errorf("cannot write bytes portion: %w", err)
 		}
 
-		readBytes -= int64(count)
+		remainBytes -= int64(count)
 		totalRead += int64(count)
 	}
 
-	f.Close()
+	err = ef.Close()
+	if err != nil {
+		return nil, fmt.Errorf("cannot close file: %w", err)
+	}
 	err = bm.finalizeOutputFile(*filePath)
 	if err != nil {
 		return nil, fmt.Errorf("cannot finalize output file: %w", err)
@@ -200,12 +221,18 @@ func (bm *BeeManager) prepareOutputFile(filePath string) (f *os.File, offset int
 	}
 
 	if err == nil {
-		file, err := os.OpenFile(tempFilePath, os.O_RDWR|os.O_APPEND|os.O_CREATE, 0644)
+		file, err := os.OpenFile(tempFilePath, os.O_RDWR|os.O_CREATE, 0644)
 		if err != nil {
 			return nil, 0, fmt.Errorf("cannot open temp file for append: %w", err)
 		}
 
-		return file, fileInfo.Size(), nil
+		_, fOutOffset := encryption.GetOffsetFromPlainFile(fileInfo.Size())
+		_, err = file.Seek(fOutOffset, io.SeekStart)
+		if err != nil {
+			return nil, 0, fmt.Errorf("cannot seek output file: %w", err)
+		}
+
+		return file, fOutOffset, nil
 	} else if errors.Is(err, os.ErrNotExist) {
 		file, err := os.Create(tempFilePath)
 		if err != nil {

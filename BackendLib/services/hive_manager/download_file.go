@@ -8,6 +8,7 @@ import (
 	"time"
 	"unilib/models/messages"
 	"unilib/network"
+	"unilib/services/encryption"
 	"unilib/storage"
 )
 
@@ -88,17 +89,6 @@ func (p *DownloadFile) downloadOneFile(
 		return fmt.Errorf("file not accepted")
 	}
 
-	fileSize := fileInfo.Size()
-	err = cw.Write(2, &messages.FileUploadMsg{
-		FileType:  downloadReq.FileType,
-		FileValue: downloadReq.FileValue,
-		FileSize:  fileSize,
-		Accepted:  true,
-	})
-	if err != nil {
-		return fmt.Errorf("cannot send file info: %w", err)
-	}
-
 	buf := make([]byte, flowDownloadFilesBufferBytes)
 	f, err := os.Open(*filePath)
 	if err != nil {
@@ -106,7 +96,30 @@ func (p *DownloadFile) downloadOneFile(
 	}
 	defer f.Close()
 
-	_, err = f.Seek(downloadReq.Offset, io.SeekStart)
+	header := make([]byte, encryption.CRYPT_HEADER_SIZE)
+	_, err = io.ReadFull(f, header)
+	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
+		return fmt.Errorf("cannot read header: %w", err)
+	}
+	offset := downloadReq.Offset
+	if encryption.ParseHeader([17]byte(header)) != nil {
+		fInOffset, _ := encryption.GetOffsetFromPlainFile(offset)
+		offset = fInOffset
+	}
+
+	fileSize := fileInfo.Size()
+	err = cw.Write(2, &messages.FileUploadMsg{
+		FileType:  downloadReq.FileType,
+		FileValue: downloadReq.FileValue,
+		FileSize:  fileSize,
+		Accepted:  true,
+		Header:    [17]byte(header),
+	})
+	if err != nil {
+		return fmt.Errorf("cannot send file info: %w", err)
+	}
+
+	_, err = f.Seek(offset, io.SeekStart)
 	if err != nil {
 		return fmt.Errorf("cannot seek file contents: %w", err)
 	}

@@ -14,13 +14,15 @@ class GeneralStatusOut {
 class BeeStartIn {
   final String workingPath;
   final String downloadsPath;
+  final String? encryptWithKey;
   final int listenPort;
 
-  BeeStartIn({required this.workingPath, required this.downloadsPath, required this.listenPort});
+  BeeStartIn({required this.workingPath, required this.downloadsPath, this.encryptWithKey, required this.listenPort});
 
   Map<String, dynamic> toJson() => {
     'workingPath': workingPath,
     'downloadsPath': downloadsPath,
+    'encryptWithKey': encryptWithKey,
     'listenPort': listenPort,
   };
 }
@@ -324,6 +326,57 @@ class ListTreeOut {
       entries: (json['entries'] as List<dynamic>?)
           ?.map((e) => ListTreeEntry.fromJson(e as Map<String, dynamic>))
           .toList() ?? [],
+    );
+  }
+}
+
+class KeysCommandIn {
+  final String command;
+  final KeyPair? key;
+
+  KeysCommandIn({required this.command, this.key});
+
+  Map<String, dynamic> toJson() => {
+    'command': command,
+    'key': key?.toJson(),
+  };
+}
+
+class KeyPair {
+  final String? id;
+  final String? value;
+  final DateTime? createdAt;
+
+  KeyPair({this.id, this.value, this.createdAt});
+
+  factory KeyPair.fromJson(Map<String, dynamic> json) {
+    return KeyPair(
+      id: json['id'] as String,
+      value: json['value'] as String,
+      createdAt: DateTime.parse(json['createdAt'] as String),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'value': value,
+  };
+}
+
+class KeysCommandOut {
+  final List<KeyPair> keys;
+  final ErrorOut? error;
+
+  KeysCommandOut({required this.keys, this.error});
+
+  factory KeysCommandOut.fromJson(Map<String, dynamic> json) {
+    return KeysCommandOut(
+      keys: (json['keys'] as List<dynamic>?)
+          ?.map((e) => KeyPair.fromJson(e as Map<String, dynamic>))
+          .toList() ?? [],
+      error: json['error'] != null
+          ? ErrorOut.fromJson(json['error'] as Map<String, dynamic>)
+          : null,
     );
   }
 }

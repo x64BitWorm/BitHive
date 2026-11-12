@@ -14,6 +14,7 @@ import (
 	"unilib/models/messages"
 	"unilib/network"
 	"unilib/services"
+	"unilib/services/encryption"
 	"unilib/storage"
 	"unilib/utils"
 )
@@ -22,12 +23,13 @@ type BeeManager struct {
 	config *models.BeeConfig
 
 	fileCertPath    string
-	db              *storage.BeeStorage
+	Db              *storage.BeeStorage
 	fileTreeManager *services.FileTreeManager
 	ctx             context.Context
 	ctxCancel       context.CancelFunc
 
 	findAgent *network.UdpAgent
+	encryptor *encryption.EncryptManager
 
 	hiveAddress    *string
 	signupCallback func(token string) bool
@@ -44,15 +46,17 @@ func NewBeeManager(config *models.BeeConfig) (*BeeManager, error) {
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
+	sqliteStorage := storage.NewBeeStorage(fp.Join(config.WorkingPath, "sqlite.db"))
 	return &BeeManager{
 		config:          config,
 		fileCertPath:    fp.Join(config.WorkingPath, "cert.pem"),
-		db:              storage.NewBeeStorage(fp.Join(config.WorkingPath, "sqlite.db")),
+		Db:              sqliteStorage,
 		fileTreeManager: services.NewFileTreeManager(),
 		ctx:             ctx,
 		ctxCancel:       cancel,
 
 		findAgent: network.NewUdpAgent(config.Port),
+		encryptor: encryption.NewEncryptManager(config.EncryptWithKey, sqliteStorage),
 	}, nil
 }
 
@@ -88,7 +92,7 @@ func (bm *BeeManager) DetectHostAddress(forceAddress *string) bool {
 		return false
 	}
 
-	if hiveAddress, ok := bm.db.GetSetting(mbm.SettingHiveAddress); ok {
+	if hiveAddress, ok := bm.Db.GetSetting(mbm.SettingHiveAddress); ok {
 		if bm.tryPing(fmt.Sprintf("%s:%d", hiveAddress, bm.config.Port)) {
 			bm.hiveAddress = utils.Ptr(fmt.Sprintf("%s:%d", hiveAddress, bm.config.Port))
 			return true
@@ -191,7 +195,7 @@ func (bm *BeeManager) createAuthClient(processorSlug string) (*network.ConnWrapp
 		return nil, fmt.Errorf("cannot build connection wrapper")
 	}
 
-	if token, ok := bm.db.GetSetting(mbm.SettingToken); ok {
+	if token, ok := bm.Db.GetSetting(mbm.SettingToken); ok {
 		err = cw.Write(1, &messages.InitialHello{
 			ProcessorSlug: processorSlug,
 			Fields: map[string]string{

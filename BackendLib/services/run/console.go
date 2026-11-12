@@ -5,8 +5,10 @@ package run
 import (
 	"bufio"
 	"context"
+	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -19,12 +21,25 @@ import (
 	"unilib/network"
 	"unilib/services"
 	"unilib/services/bee_manager"
+	"unilib/services/encryption"
 	"unilib/services/hive_manager"
 	"unilib/utils"
 )
 
 var scanner = bufio.NewScanner(os.Stdin)
 var synctreeCancel context.CancelFunc
+
+type memoryStorage struct{}
+
+func (memoryStorage) ListKeys() map[string]common_dto.EncryptionKeyPair {
+	return map[string]common_dto.EncryptionKeyPair{
+		"bbff2233": common_dto.EncryptionKeyPair{
+			Id:        "bbff2233",
+			Value:     []byte{0xc5, 85, 0x4e, 0x96, 0xc9, 0xe9, 0x04, 0xb6, 0x33, 0x14, 0x02, 0xc6, 0x1a, 0xe5, 0x1d, 0xfe, 0x6a, 0xc9, 0x59, 0xd3, 0x7d, 0xd0, 0xb5, 0xd7, 0xe8, 0xa5, 0x80, 0x81, 0x8d, 0x54, 0x41, 0x00},
+			CreatedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, nil),
+		},
+	}
+}
 
 func ConsoleWrapper() {
 	log.SetOutput(os.Stdout)
@@ -132,9 +147,10 @@ func ConsoleWrapper() {
 
 	case "client":
 		bee, err := bee_manager.NewBeeManager(&models.BeeConfig{
-			WorkingPath:   filepath.Join(wdPath, "testing", "client"),
-			DownloadsPath: "C:\\BitHiveDownloads",
-			Port:          13817,
+			WorkingPath:    filepath.Join(wdPath, "testing", "client"),
+			DownloadsPath:  "C:\\BitHiveDownloads",
+			EncryptWithKey: "bbff2233",
+			Port:           13817,
 		})
 		if err != nil {
 			panic("client crashed: " + err.Error())
@@ -302,6 +318,130 @@ func ConsoleWrapper() {
 					} else {
 						println("nil")
 					}
+				default:
+					println("unsupported command")
+				}
+			}
+		}
+
+	case "offline":
+		for {
+			fmt.Print("> ")
+			if scanner.Scan() {
+				lines := strings.Split(scanner.Text(), " ")
+				switch lines[0] {
+				case "encrypt":
+					inputFilePath := lines[2]
+					outputFilePath := lines[3]
+
+					stg := memoryStorage{}
+					encrMgr := encryption.NewEncryptManager(lines[1], stg)
+					if encrMgr == nil {
+						panic("EncryptManager is nil")
+					}
+
+					outExists, head, outSize := utils.GetFileHeader(outputFilePath, encryption.CRYPT_HEADER_SIZE)
+					permissions := os.O_RDWR | os.O_CREATE
+					fOut, err := os.OpenFile(outputFilePath, permissions, 0644)
+					fOutOffset := int64(0)
+					if err != nil {
+						panic("Open: " + err.Error())
+					}
+
+					fIn, err := os.Open(inputFilePath)
+					fInOffset := int64(0)
+					if outExists {
+						fInOffset, fOutOffset = encryption.GetOffsetFromEncryptedFile(outSize)
+						println("append", fOutOffset, fInOffset)
+						fIn.Seek(fInOffset, io.SeekStart)
+						fOut.Seek(fOutOffset, io.SeekStart)
+					}
+					ef, err := encrMgr.CreateEncryptorFile(fIn, encryption.ParseHeader([17]byte(head)), fOutOffset)
+					if err != nil {
+						panic("CreateEncryptorFile: " + err.Error())
+					}
+
+					buf := make([]byte, 128*1024)
+					for {
+						count, err1 := ef.Read(buf)
+						time.Sleep(20 * time.Millisecond)
+						_, err = fOut.Write(buf[:count])
+						if err != nil {
+							panic(fmt.Errorf("cannot write bytes portion: %w", err).Error())
+						}
+						if err1 != nil {
+							if errors.Is(err1, io.EOF) {
+								break
+							}
+							panic(fmt.Errorf("cannot read bytes portion: %v", err1).Error())
+						}
+					}
+					err = ef.Close()
+					if err != nil {
+						panic(fmt.Errorf("cannot close: %w", err).Error())
+					}
+					fOut.Close()
+				case "decrypt":
+					inputFilePath := lines[2]
+					outputFilePath := lines[3]
+
+					stg := memoryStorage{}
+					encrMgr := encryption.NewEncryptManager(lines[1], stg)
+					if encrMgr == nil {
+						panic("EncryptManager is nil")
+					}
+
+					fIn, _ := os.Open(inputFilePath)
+					fInOffset := int64(0)
+					fHeader := make([]byte, 17)
+					_, err = io.ReadFull(fIn, fHeader)
+					if err != nil {
+						panic("ReadFull: " + err.Error())
+					}
+					fIn.Seek(0, io.SeekStart)
+
+					outExists, _, outSize := utils.GetFileHeader(outputFilePath, encryption.CRYPT_HEADER_SIZE)
+					fOut, err := os.OpenFile(outputFilePath, os.O_RDWR|os.O_CREATE, 0644)
+					fOutOffset := int64(0)
+					if err != nil {
+						panic("Open: " + err.Error())
+					}
+					if outExists {
+						fInOffset, fOutOffset = encryption.GetOffsetFromPlainFile(outSize)
+						println("append", fOutOffset, fInOffset)
+						fIn.Seek(fInOffset, io.SeekStart)
+						fOut.Seek(fOutOffset, io.SeekStart)
+					}
+
+					fInInfo, err := fIn.Stat()
+					if err != nil {
+						panic("fIn.Stat: " + err.Error())
+					}
+					ef, err := encrMgr.CreateDecryptorFile(fOut, encryption.ParseHeader([17]byte(fHeader)), fOutOffset, fInInfo.Size())
+					if err != nil {
+						panic("CreateDecryptorFile: " + err.Error())
+					}
+
+					buf := make([]byte, 128*1024)
+					for {
+						count, err1 := fIn.Read(buf)
+						time.Sleep(20 * time.Millisecond)
+						_, err = ef.Write(buf[:count])
+						if err != nil {
+							panic(fmt.Errorf("cannot write bytes portion: %w", err).Error())
+						}
+						if err1 != nil {
+							if errors.Is(err1, io.EOF) {
+								break
+							}
+							panic(fmt.Errorf("cannot read bytes portion: %v", err1).Error())
+						}
+					}
+					err = ef.Close()
+					if err != nil {
+						panic(fmt.Errorf("cannot close: %w", err).Error())
+					}
+					fIn.Close()
 				default:
 					println("unsupported command")
 				}

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:bit_hive/models/settings_model.dart';
 import 'package:path_provider/path_provider.dart';
@@ -19,13 +20,23 @@ class SettingsService {
 
   Future<SettingsModel> getSettings() async {
     final hiveSetUp = _prefs.getBool('hiveSetUp');
+    final encryptWithKey = _prefs.getString('encryptWithKey');
 
-    return SettingsModel(hiveSetUp: hiveSetUp);
+    return SettingsModel(hiveSetUp: hiveSetUp, encryptWithKey: encryptWithKey);
   }
 
   Future<void> setSettings(SettingsModel model) async {
     if (model.hiveSetUp != null) {
       await _prefs.setBool('hiveSetUp', model.hiveSetUp!);
+    }
+    if (model.encryptWithKey != null) {
+      await _prefs.setString('encryptWithKey', model.encryptWithKey!);
+    }
+  }
+
+  Future<void> removeSettings({bool encryptWithKey = false}) async {
+    if (encryptWithKey) {
+      await _prefs.remove('encryptWithKey');
     }
   }
 

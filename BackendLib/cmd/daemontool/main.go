@@ -187,7 +187,7 @@ func main() {
   device <device_id>         - prints info about specific device
   update <device_id> <name>  - updates device settings
     <permissions>
-    <backup_settings>
+    <backup_settings>          sample "BackupPaths":[{"Dir":"Photos","Type":"path","Value":"/storage/emulated/0/DCIM"}]
 			`)
 			break
 		}

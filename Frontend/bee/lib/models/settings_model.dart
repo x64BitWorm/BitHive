@@ -1,28 +1,24 @@
 class SettingsModel {
   bool? hiveSetUp;
+  String? encryptWithKey;
 
   SettingsModel({
-    required this.hiveSetUp,
+    this.hiveSetUp,
+    this.encryptWithKey,
   });
 
   factory SettingsModel.fromMap(Map<String, dynamic> map) {
     return SettingsModel(
       hiveSetUp: map['hiveSetUp'] ?? false,
+      encryptWithKey: map['encryptWithKey'],
     );
   }
 
   Map<String, dynamic> toMap() {
     return {
       'hiveSetUp': hiveSetUp,
+      'encryptWithKey': encryptWithKey,
     };
-  }
-
-  SettingsModel copyWith({
-    String? contentPath,
-  }) {
-    return SettingsModel(
-      hiveSetUp: hiveSetUp ?? this.hiveSetUp,
-    );
   }
 
   bool isInitialized() {

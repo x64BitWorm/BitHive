@@ -106,9 +106,12 @@ class BridgeService {
       ExternalPath.DIRECTORY_DOWNLOAD,
     );
 
+    final settings = await _settingsService.getSettings();
+
     return _beeStart(BeeStartIn(
       workingPath: appDocumentsDir,
       downloadsPath: downloadsDir,
+      encryptWithKey: settings.encryptWithKey,
       listenPort: 13817,
     ));
   }
@@ -230,6 +233,19 @@ class BridgeService {
       return resultPtr.toDartString();
     });
     return deserialize<ListTreeOut>(result, ListTreeOut.fromJson);
+  }
+
+  Future<KeysCommandOut> beeKeysCommand(KeysCommandIn dto) async {
+    final result = await Isolate.run(() {
+      final dtoJson = serialize(dto, dto.toJson);
+      final nativeLib = DynamicLibrary.open("bithive.so");
+      final beePointer = nativeLib
+          .lookup<NativeFunction<InJsonOutJsonNative>>('BeeKeysCommand')
+          .asFunction<InJsonOutJsonDart>();
+      final resultPtr = beePointer(dtoJson.toNativeUtf8());
+      return resultPtr.toDartString();
+    });
+    return deserialize<KeysCommandOut>(result, KeysCommandOut.fromJson);
   }
 
   String? _beeStart(BeeStartIn dto) {

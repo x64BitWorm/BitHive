@@ -3,6 +3,7 @@ package hive_manager
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"unilib/models/common_dto"
 	"unilib/models/messages"
 	"unilib/network"
+	"unilib/services/encryption"
 	"unilib/utils"
 )
 
@@ -89,7 +91,7 @@ func (p *UploadFile) uploadOneFile(cw *network.ConnWrapper,
 		return nil
 	}
 
-	f, offset, err := p.prepareOutputFile(*filePath)
+	f, size, remain, header, err := p.prepareOutputFile(*filePath, uploadReq)
 	if err != nil {
 		return fmt.Errorf("cannot open file for writing: %w", err)
 	}
@@ -97,15 +99,15 @@ func (p *UploadFile) uploadOneFile(cw *network.ConnWrapper,
 
 	err = cw.Write(2, &messages.FileUploadMsg{
 		Accepted: true,
-		Offset:   offset,
+		Offset:   size,
+		Header:   header,
 	})
 	if err != nil {
 		return fmt.Errorf("cannot send file info: %w", err)
 	}
 
 	buf := make([]byte, 128*1024)
-	readBytes := uploadReq.FileSize - offset
-	for readBytes > 0 {
+	for remain > 0 {
 		(*cw.Conn).SetReadDeadline(time.Now().Add(1 * time.Second))
 		count, err := (*cw.Conn).Read(buf)
 		if err != nil {
@@ -121,7 +123,7 @@ func (p *UploadFile) uploadOneFile(cw *network.ConnWrapper,
 			return fmt.Errorf("cannot write bytes portion: %w", err)
 		}
 
-		readBytes -= int64(count)
+		remain -= int64(count)
 	}
 
 	f.Close()
@@ -152,32 +154,46 @@ func (p *UploadFile) getOutputFilePath(
 	return &result
 }
 
-func (p *UploadFile) prepareOutputFile(filePath string) (f *os.File, offset int64, err error) {
+func (p *UploadFile) prepareOutputFile(filePath string, uploadReq *messages.FileUploadMsg) (f *os.File, size int64, remain int64, header [17]byte, err error) {
 	tempFilePath := filePath + ".btat"
 	fileInfo, err := os.Stat(tempFilePath)
 
 	dir := filepath.Dir(filePath)
 	if err := os.MkdirAll(dir, 0755); err != nil {
-		return nil, 0, fmt.Errorf("cannot create dirs for temp file: %w", err)
+		return nil, 0, 0, header, fmt.Errorf("cannot create dirs for temp file: %w", err)
 	}
 
 	if err == nil {
-		file, err := os.OpenFile(tempFilePath, os.O_RDWR|os.O_APPEND|os.O_CREATE, 0644)
+		file, err := os.OpenFile(tempFilePath, os.O_RDWR|os.O_CREATE, 0644)
 		if err != nil {
-			return nil, 0, fmt.Errorf("cannot open temp file for append: %w", err)
+			return nil, 0, 0, header, fmt.Errorf("cannot open temp file for append: %w", err)
 		}
 
-		return file, fileInfo.Size(), nil
+		size = fileInfo.Size()
+		offset := int64(0)
+		if uploadReq.IsEncrypted {
+			_, offset = encryption.GetOffsetFromEncryptedFile(size)
+		} else {
+			_, offset = encryption.GetOffsetFromPlainFile(size)
+		}
+		remain = uploadReq.FileSize - offset
+		_, err = io.ReadFull(file, header[:])
+		if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
+			return nil, 0, 0, header, fmt.Errorf("cannot read header: %w", err)
+		}
+
+		file.Seek(offset, io.SeekStart)
+		return file, size, remain, header, nil
 	} else if errors.Is(err, os.ErrNotExist) {
 		file, err := os.Create(tempFilePath)
 		if err != nil {
-			return nil, 0, fmt.Errorf("cannot open new file: %w", err)
+			return nil, 0, 0, header, fmt.Errorf("cannot open new file: %w", err)
 		}
 
-		return file, 0, nil
+		return file, 0, uploadReq.FileSize, header, nil
 	}
 
-	return nil, 0, fmt.Errorf("cannot open file: %w", err)
+	return nil, 0, 0, header, fmt.Errorf("cannot open file: %w", err)
 }
 
 func (p *UploadFile) finalizeOutputFile(filePath string) error {

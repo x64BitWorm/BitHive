@@ -13,6 +13,7 @@ import (
 	"unilib/models/common_dto"
 	"unilib/models/messages"
 	"unilib/network"
+	"unilib/services/encryption"
 
 	"golang.org/x/sync/errgroup"
 )
@@ -113,9 +114,10 @@ func (bm *BeeManager) flowUploadFile(ctx context.Context, cw *network.ConnWrappe
 
 	fileSize := fileInfo.Size()
 	err = cw.Write(2, &messages.FileUploadMsg{
-		FileType:  file.Type,
-		FileValue: file.Value,
-		FileSize:  fileSize,
+		FileType:    file.Type,
+		FileValue:   file.Value,
+		IsEncrypted: bm.encryptor.IsEncryptionEnabled(),
+		FileSize:    bm.encryptor.GetNewFileSize(fileSize),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("cannot send file info: %w", err)
@@ -142,12 +144,25 @@ func (bm *BeeManager) flowUploadFile(ctx context.Context, cw *network.ConnWrappe
 	if err != nil {
 		return nil, fmt.Errorf("cannot open file: %w", err)
 	}
-	defer f.Close()
 
-	_, err = f.Seek(answer.Offset, io.SeekStart)
+	fInOffset := int64(0)
+	fOutOffset := int64(0)
+	if bm.encryptor.IsEncryptionEnabled() {
+		fInOffset, fOutOffset = encryption.GetOffsetFromEncryptedFile(answer.Offset)
+	} else {
+		fInOffset, fOutOffset = encryption.GetOffsetFromPlainFile(answer.Offset)
+	}
+
+	_, err = f.Seek(fInOffset, io.SeekStart)
 	if err != nil {
 		return nil, fmt.Errorf("cannot seek file contents: %w", err)
 	}
+
+	ef, err := bm.encryptor.CreateEncryptorFile(f, encryption.ParseHeader(answer.Header), fOutOffset)
+	if err != nil {
+		return nil, fmt.Errorf("cannot use encryptor: %w", err)
+	}
+	defer ef.Close()
 
 	for {
 		select {
@@ -156,12 +171,15 @@ func (bm *BeeManager) flowUploadFile(ctx context.Context, cw *network.ConnWrappe
 		default:
 		}
 
-		count, err := f.Read(buf)
+		count, err := ef.Read(buf)
 		if err != nil {
 			if errors.Is(err, io.EOF) {
 				break
 			}
 			return nil, fmt.Errorf("cannot read bytes portion: %w", err)
+		}
+		if count == 0 {
+			break
 		}
 
 		(*cw.Conn).SetWriteDeadline(time.Now().Add(1 * time.Second))

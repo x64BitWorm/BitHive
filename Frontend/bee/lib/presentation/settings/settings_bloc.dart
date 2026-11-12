@@ -15,11 +15,13 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   final WorkerService workerService = getIt<WorkerService>();
   final NotificationsService notificationsService = getIt<NotificationsService>();
 
-  SettingsBloc() : super(SettingsState(backgroundSync: false, reminderNotifications: false)) {
+  SettingsBloc() : super(SettingsState(backgroundSync: false, reminderNotifications: false, usesEncryption: false)) {
     on<SettingsOpenedEvent>((event, emit) async {
+      final settings = await settingsService.getSettings();
       emit(SettingsState(
-          backgroundSync: await workerService.getWorkerEnabled(),
+        backgroundSync: await workerService.getWorkerEnabled(),
         reminderNotifications: await notificationsService.getNotificationsEnabled(),
+        usesEncryption: settings.encryptWithKey != null,
       ));
     });
 

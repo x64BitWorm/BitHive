@@ -76,12 +76,12 @@ func (bm *BeeManager) FlowSignup() error {
 		return fmt.Errorf("cannot save pub cert: %w", err)
 	}
 
-	err = bm.db.SetSetting(mbm.SettingToken, token)
+	err = bm.Db.SetSetting(mbm.SettingToken, token)
 	if err != nil {
 		return fmt.Errorf("cannot save token: %w", err)
 	}
 	host, _, err := net.SplitHostPort(*bm.hiveAddress)
-	err = bm.db.SetSetting(mbm.SettingHiveAddress, host)
+	err = bm.Db.SetSetting(mbm.SettingHiveAddress, host)
 	if err != nil {
 		return fmt.Errorf("cannot save bee_address: %w", err)
 	}

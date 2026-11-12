@@ -1,3 +1,5 @@
+import 'package:bit_hive/presentation/encryption/encryption_bloc.dart';
+import 'package:bit_hive/presentation/encryption/encryption_screen.dart';
 import 'package:bit_hive/presentation/explore_files/explore_files_bloc.dart';
 import 'package:bit_hive/presentation/explore_files/explore_files_screen.dart';
 import 'package:bit_hive/presentation/help/help_bloc.dart';
@@ -175,6 +177,16 @@ class _MyAppState extends State<MyApp> {
             return BlocProvider(
               create: (context) => SettingsBloc(),
               child: SettingsScreen(),
+            );
+          },
+        ),
+        GoRoute(
+          path: '/encryption',
+          name: 'encryption',
+          builder: (context, state) {
+            return BlocProvider(
+              create: (context) => EncryptionBloc(),
+              child: EncryptionScreen(),
             );
           },
         ),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-Future<String?> showTextInputDialog(BuildContext context, String title, String initialText) async {
+Future<String?> showTextInputDialog(BuildContext context, String title, String initialText, {String hintText = "", String helperText = ""}) async {
   final TextEditingController controller = TextEditingController(text: initialText);
 
   return showDialog<String>(
@@ -13,8 +13,10 @@ Future<String?> showTextInputDialog(BuildContext context, String title, String i
         ),
         content: TextField(
           controller: controller,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             border: OutlineInputBorder(),
+            hintText: hintText,
+            helperText: helperText,
           ),
           autofocus: true,
         ),

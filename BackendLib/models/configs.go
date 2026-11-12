@@ -47,9 +47,10 @@ func (hc *HiveConfig[T]) Validate() error {
 }
 
 type BeeConfig struct {
-	WorkingPath   string
-	DownloadsPath string
-	Port          int16
+	WorkingPath    string
+	DownloadsPath  string
+	EncryptWithKey string
+	Port           int16
 }
 
 func (bc *BeeConfig) Validate() error {

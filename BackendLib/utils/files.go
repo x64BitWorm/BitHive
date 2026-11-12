@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -73,4 +74,33 @@ func CopyFile(src, dst string) error {
 	}
 
 	return destination.Sync()
+}
+
+func GetFileHeader(path string, headerSize int) (exists bool, header []byte, fileSize int64) {
+	header = make([]byte, headerSize)
+	file, err := os.Open(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return false, header, 0
+		}
+		return false, header, 0
+	}
+	defer file.Close()
+
+	stat, err := file.Stat()
+	if err != nil {
+		return false, header, 0
+	}
+	fileSize = stat.Size()
+
+	if headerSize <= 0 {
+		return true, header, fileSize
+	}
+
+	_, err = io.ReadFull(file, header)
+	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF) {
+		return true, header, fileSize
+	}
+
+	return true, header, fileSize
 }

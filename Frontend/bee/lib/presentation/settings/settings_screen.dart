@@ -2,6 +2,7 @@ import 'package:bit_hive/presentation/settings/settings_event.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../widgets/appbar_widget.dart';
 import 'settings_bloc.dart';
@@ -61,6 +62,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   value: reminderNotifications,
                   onChanged: (bool value) =>
                       context.read<SettingsBloc>().add(SettingsReminderNotificationsChangedEvent(enabled: value)),
+                ),
+                ListTile(
+                  trailing: state.usesEncryption
+                    ? const Icon(Icons.lock_outlined)
+                    : const Icon(Icons.lock_open_outlined),
+                  title: const Text(
+                    'Encryption',
+                    style: TextStyle(fontSize: 18.0),
+                  ),
+                  onTap: () => context.push("/encryption"),
                 ),
                 Spacer(),
                 Center(
