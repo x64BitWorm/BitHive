@@ -14,4 +14,6 @@ class SettingsSaveAndRestartEvent extends SettingsEvent {
   });
 }
 
+class SettingsCleanHiveEvent extends SettingsEvent {}
+
 class SettingsResetHiveEvent extends SettingsEvent {}

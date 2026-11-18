@@ -3,7 +3,9 @@ package storage
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 	"unilib/models/common_dto"
@@ -22,16 +24,38 @@ type Device struct {
 }
 
 type HiveStorage struct {
-	DbFile string
 	db     *sql.DB
+	metaDb *sql.DB
 	mu     sync.RWMutex
+	metaMu sync.RWMutex
 
 	tokenToDevice map[string]Device
 	idToDevice    map[int]Device
 	nameToDevice  map[string]Device
 }
 
-func NewHiveStorage(dbFile string) *HiveStorage {
+func NewHiveStorage(dbFile string, dbMetaFile string) *HiveStorage {
+	mainDb := initMainDb(dbFile)
+	metaDb := initMetaDb(dbMetaFile)
+
+	result := &HiveStorage{
+		db:            mainDb,
+		metaDb:        metaDb,
+		tokenToDevice: make(map[string]Device),
+		idToDevice:    make(map[int]Device),
+		nameToDevice:  make(map[string]Device),
+	}
+	if err := result.loadCacheFromDB(); err != nil {
+		panic("Cannot load cache: " + err.Error())
+	}
+	if err := result.metaDbMaintenance(); err != nil {
+		panic("MetaDb maintenance error: " + err.Error())
+	}
+
+	return result
+}
+
+func initMainDb(dbFile string) *sql.DB {
 	db, err := sql.Open("sqlite3", dbFile+"?parseTime=true")
 	if err != nil {
 		panic("Cannot init HiveDb: " + err.Error())
@@ -59,18 +83,32 @@ func NewHiveStorage(dbFile string) *HiveStorage {
 		panic("Cannot create initial table in HiveDb: " + err.Error())
 	}
 
-	result := &HiveStorage{
-		DbFile:        dbFile,
-		db:            db,
-		tokenToDevice: make(map[string]Device),
-		idToDevice:    make(map[int]Device),
-		nameToDevice:  make(map[string]Device),
-	}
-	if err = result.loadCacheFromDB(); err != nil {
-		panic("Cannot load cache: " + err.Error())
+	return db
+}
+
+func initMetaDb(dbFile string) *sql.DB {
+	db, err := sql.Open("sqlite3", dbFile+"?parseTime=true")
+	if err != nil {
+		panic("Cannot init HiveDb: " + err.Error())
 	}
 
-	return result
+	if err = db.Ping(); err != nil {
+		panic("Cannot connect to HiveDb: " + err.Error())
+	}
+
+	createTableSQL := `
+    CREATE TABLE IF NOT EXISTS thumbnails (
+        file_path TEXT PRIMARY KEY NOT NULL,
+        data BLOB NOT NULL,
+        access_at DATETIME DEFAULT (CURRENT_TIMESTAMP) 
+	);
+    `
+	_, err = db.Exec(createTableSQL)
+	if err != nil {
+		panic("Cannot create initial table in HiveDb: " + err.Error())
+	}
+
+	return db
 }
 
 func (hs *HiveStorage) loadCacheFromDB() error {
@@ -105,6 +143,19 @@ func (hs *HiveStorage) loadCacheFromDB() error {
 	hs.tokenToDevice = newCache1
 	hs.idToDevice = newCache2
 	hs.nameToDevice = newCache3
+	return nil
+}
+
+func (hs *HiveStorage) metaDbMaintenance() error {
+	hs.metaMu.Lock()
+	defer hs.metaMu.Unlock()
+
+	query := `DELETE FROM thumbnails WHERE access_at < date(CURRENT_DATE, '-6 month')`
+	_, err := hs.metaDb.Exec(query)
+	if err != nil {
+		return err
+	}
+
 	return nil
 }
 
@@ -284,9 +335,77 @@ func (hs *HiveStorage) DeleteDevice(id int) error {
 	return nil
 }
 
-func (hs *HiveStorage) Close() error {
-	if hs.db != nil {
-		return hs.db.Close()
+func (hs *HiveStorage) AddThumbnails(thumbnails map[string][]byte) error {
+	hs.metaMu.Lock()
+	defer hs.metaMu.Unlock()
+
+	placeholders := make([]string, 0, len(thumbnails))
+	args := make([]any, 0, len(thumbnails)*2)
+	for k, v := range thumbnails {
+		placeholders = append(placeholders, "(?, ?)")
+		args = append(args, k, v)
 	}
+
+	query := fmt.Sprintf(
+		"INSERT INTO thumbnails (file_path, data) VALUES %s",
+		strings.Join(placeholders, ", "),
+	)
+	_, err := hs.metaDb.Exec(query, args...)
+	if err != nil {
+		return err
+	}
+
 	return nil
+}
+
+func (hs *HiveStorage) GetThumbnails(filePaths []string) (map[string][]byte, error) {
+	hs.metaMu.Lock()
+	defer hs.metaMu.Unlock()
+
+	placeholders := make([]string, 0, len(filePaths))
+	args := make([]any, 0, len(filePaths))
+	for _, filePath := range filePaths {
+		placeholders = append(placeholders, "?")
+		args = append(args, filePath)
+	}
+
+	query := fmt.Sprintf(
+		"SELECT file_path, data FROM thumbnails WHERE file_path IN (%s)",
+		strings.Join(placeholders, ", "),
+	)
+	rows, err := hs.metaDb.Query(query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	result := make(map[string][]byte, len(filePaths))
+	for rows.Next() {
+		var filePath string
+		var data []byte
+		err := rows.Scan(&filePath, &data)
+		if err != nil {
+			return nil, err
+		}
+		result[filePath] = data
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+
+	query = fmt.Sprintf(
+		"UPDATE thumbnails SET access_at = CURRENT_DATE WHERE file_path IN (%s)",
+		strings.Join(placeholders, ", "),
+	)
+	_, err = hs.metaDb.Exec(query, args...)
+	if err != nil {
+		return nil, err
+	}
+
+	return result, nil
+}
+
+func (hs *HiveStorage) Close() error {
+	return errors.Join(hs.db.Close(), hs.metaDb.Close())
 }

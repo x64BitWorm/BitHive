@@ -74,6 +74,7 @@ func ConsoleWrapper() {
 				&hive_manager.UploadFile{},
 				&hive_manager.ListTree{},
 				&hive_manager.DownloadFile{},
+				&hive_manager.GetThumbnails{},
 			},
 		})
 		if err != nil {
@@ -317,6 +318,19 @@ func ConsoleWrapper() {
 						println(*path)
 					} else {
 						println("nil")
+					}
+				case "thumb":
+					thumbs, err := bee.FlowGetThumbnails(lines[1], []string{lines[2]})
+					if err != nil {
+						println("ERR:", err.Error())
+						return
+					}
+					for k, v := range thumbs {
+						filePath := filepath.Join("C:\\BitHiveDownloads\\Thumbs\\", k)
+						err := os.WriteFile(filePath, v, 0644)
+						if err != nil {
+							log.Fatal(err)
+						}
 					}
 				default:
 					println("unsupported command")

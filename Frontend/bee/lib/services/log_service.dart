@@ -5,18 +5,22 @@ import 'package:path_provider/path_provider.dart';
 
 class LogService {
   static const int maxLogLines = 300;
+  static const int trimThreshold = 500;
 
-  final List<LogEntry> _logs;
-  final File _logFile;
+  final String _logFile;
+  final List<LogEntry> _logs = [];
+
+  Future<void> _diskWrite = Future.value();
 
   static Future<LogService> init() async {
     final dir = await getApplicationDocumentsDirectory();
-    final logFile = File(p.join(dir.path, 'logs.json'));
-    final logs = await _loadLogsFromFile(logFile);
-    return LogService._(logs, logFile);
+    final logFile = p.join(dir.path, 'logs.json');
+    final service = LogService._(logFile);
+    await service._loadLogs();
+    return service;
   }
 
-  LogService._(this._logs, this._logFile);
+  LogService._(this._logFile);
 
   Future<void> log(String message) async {
     final entry = LogEntry(
@@ -24,14 +28,64 @@ class LogService {
       message: message,
     );
 
-    _logs.add(entry);
-    _trimLogs();
-    await _saveLogsToFile();
+    final entryStr = jsonEncode(entry.toJson());
+
+    _diskWrite = _diskWrite.then((_) => _writeEntry(entry, entryStr));
+    await _diskWrite;
   }
 
-  void _trimLogs() {
-    if (_logs.length > maxLogLines) {
-      _logs.removeRange(0, _logs.length - maxLogLines);
+  Future<void> _writeEntry(LogEntry entry, String entryStr) async {
+    _logs.add(entry);
+
+    try {
+      await File(_logFile).writeAsString(
+        '$entryStr\n',
+        mode: FileMode.append,
+        flush: true,
+      );
+    } catch (_) {
+      // logging must never crash the app
+    }
+
+    await _trimLogs();
+  }
+
+  Future<void> _loadLogs() async {
+    try {
+      final file = File(_logFile);
+      if (!await file.exists()) return;
+
+      final lines = await file.readAsLines();
+      for (final line in lines) {
+        if (line.trim().isEmpty) continue;
+        try {
+          _logs.add(LogEntry.fromJson(jsonDecode(line) as Map<String, dynamic>));
+        } catch (_) {
+          // damaged line — skip
+        }
+      }
+    } catch (_) {
+      // unreadable log file — start with an empty history
+      _logs.clear();
+    }
+
+    await _trimLogs();
+  }
+
+  Future<void> _trimLogs() async {
+    if (_logs.length <= trimThreshold) return;
+
+    _logs.removeRange(0, _logs.length - maxLogLines);
+
+    final buffer = StringBuffer();
+    for (final entry in _logs) {
+      buffer.writeln(jsonEncode(entry.toJson()));
+    }
+
+    try {
+      await File(_logFile).writeAsString(buffer.toString(), flush: true);
+    } catch (_) {
+      // trim failure is not fatal — retried on next threshold crossing
     }
   }
 
@@ -39,32 +93,6 @@ class LogService {
     if (count <= 0) return [];
 
     return List.unmodifiable(_logs.reversed.take(count));
-  }
-
-  static Future<List<LogEntry>> _loadLogsFromFile(File logFile) async {
-    if (!await logFile.exists()) {
-      await logFile.create();
-      return <LogEntry>[];
-    }
-
-    try {
-      final content = await logFile.readAsString();
-      if (content.isNotEmpty) {
-        final List<dynamic> jsonList = jsonDecode(content);
-        final logs = jsonList.map((json) => LogEntry.fromJson(json)).toList();
-        if (logs.length > maxLogLines) {
-          logs.removeRange(0, logs.length - maxLogLines);
-        }
-        return logs;
-      }
-    } catch (e) { /* skip */ }
-
-    return <LogEntry>[];
-  }
-
-  Future<void> _saveLogsToFile() async {
-    final jsonList = _logs.map((entry) => entry.toJson()).toList();
-    await _logFile.writeAsString(jsonEncode(jsonList));
   }
 }
 

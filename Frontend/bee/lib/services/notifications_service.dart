@@ -22,6 +22,7 @@ class NotificationsService {
   NotificationsService._();
 
   Future<void> showSyncReminder(DateTime lastSyncDate) async {
+    _logService.log("[Notification] Sync remainder shown");
     const AndroidInitializationSettings initializationSettingsAndroid =
     AndroidInitializationSettings('@mipmap/ic_launcher');
     const InitializationSettings initializationSettings =

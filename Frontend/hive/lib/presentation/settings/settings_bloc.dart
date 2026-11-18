@@ -1,18 +1,22 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:bit_hive/presentation/settings/settings_presentation_event.dart';
 import 'package:bit_hive/services/settings_service.dart';
+import 'package:bloc_presentation/bloc_presentation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:restart_app/restart_app.dart';
 
 import '../../main.dart';
+import '../../models/bridge_models.dart';
 import '../../models/settings_model.dart';
 import '../../services/bridge_service.dart';
 import '../../utils/files.dart';
 import 'settings_event.dart';
 import 'settings_state.dart';
 
-class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
+class SettingsBloc extends Bloc<SettingsEvent, SettingsState>
+    with BlocPresentationMixin<SettingsState, SettingsPresentationEvent>{
   final SettingsService settingsService = getIt<SettingsService>();
   final BridgeService bridgeService = getIt<BridgeService>();
 
@@ -44,6 +48,14 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
         maxSizeGb: event.maxSizeGb,
       ));
       await Restart.restartApp();
+    });
+
+    on<SettingsCleanHiveEvent>((event, emit) async {
+      emitPresentation(SettingsToastPresentationEvent(message: 'Starting...'));
+      await bridgeService.hiveCleanCommand(HiveCleanCommandIn(
+        inProgressFiles: true,
+      ));
+      emitPresentation(SettingsToastPresentationEvent(message: 'Completed!'));
     });
 
     on<SettingsResetHiveEvent>((event, emit) async {

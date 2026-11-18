@@ -249,19 +249,27 @@ class _MyAppState extends State<MyApp> {
 @pragma('vm:entry-point')
 void callbackDispatcher() {
   Workmanager().executeTask((String task, Map<String, dynamic>? inputData) async {
-    await setupLocator();
-    final workerService = getIt<WorkerService>();
-    final notificationsService = getIt<NotificationsService>();
-    switch (task) {
-      case WorkerService.taskInitialSyncId:
-        await workerService.processInitialSync();
-        break;
-      case WorkerService.taskContinuationSyncId:
-        await workerService.processContinuationSync();
-        break;
-      case NotificationsService.taskNotificationsId:
-        await notificationsService.processNotifications();
-        break;
+    try {
+      await setupLocator();
+      final bridgeService = getIt<BridgeService>();
+      final workerService = getIt<WorkerService>();
+      final notificationsService = getIt<NotificationsService>();
+      switch (task) {
+        case WorkerService.taskInitialSyncId:
+          await bridgeService.beeEnsureStarted();
+          await workerService.processInitialSync();
+          break;
+        case WorkerService.taskContinuationSyncId:
+          await bridgeService.beeEnsureStarted();
+          await workerService.processContinuationSync();
+          break;
+        case NotificationsService.taskNotificationsId:
+          await notificationsService.processNotifications();
+          break;
+      }
+    } catch (e, st) {
+      await getIt<LogService>().log("[Worker] Task '$task' failed: $e\n$st");
+      rethrow;
     }
     return true;
   });

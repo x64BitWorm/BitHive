@@ -277,5 +277,6 @@ func (hm *BeeManager) buildConnWrapperHandlers() []messages.Message {
 		&messages.FileTreeMsg{},
 		&messages.FileUploadMsg{},
 		&messages.ListTreeMsg{},
+		&messages.GetThumbnailsMsg{},
 	}
 }

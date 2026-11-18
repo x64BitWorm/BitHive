@@ -177,6 +177,16 @@ class HiveSignoutDeviceIn {
   };
 }
 
+class HiveCleanCommandIn {
+  final bool inProgressFiles;
+
+  HiveCleanCommandIn({required this.inProgressFiles});
+
+  Map<String, dynamic> toJson() => {
+    'inProgressFiles': inProgressFiles,
+  };
+}
+
 class NewDeviceStartListenerOut {
   final String token;
   final String beeIP;

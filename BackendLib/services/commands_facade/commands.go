@@ -97,6 +97,7 @@ func HiveStart(dto bridge.HiveStartIn) error {
 			&hive_manager.UploadFile{},
 			&hive_manager.ListTree{},
 			&hive_manager.DownloadFile{},
+			&hive_manager.GetThumbnails{},
 		},
 	})
 	if err != nil {
@@ -181,6 +182,20 @@ func HiveSignoutDevice(dto bridge.HiveSignoutDeviceIn) error {
 	err := hive.Db.DeleteDevice(dto.DeviceId)
 	if err != nil {
 		return fmt.Errorf("deleting device: %w", err)
+	}
+
+	return nil
+}
+
+func HiveCleanCommand(inProgressFiles bool) error {
+	if hive == nil {
+		return errors.New("hive not running")
+	}
+
+	if inProgressFiles {
+		if err := hive.DeleteInProgressFiles(); err != nil {
+			return fmt.Errorf("in progress files: %w", err)
+		}
 	}
 
 	return nil
@@ -597,4 +612,15 @@ func BeeKeysCommand(dto bridge.BeeKeysCommandIn) *bridge.BeeKeysCommandOut {
 	}
 
 	return &result
+}
+
+func BeeGetThumbnails(dto bridge.BeeGetThumbnailsIn) bridge.BeeGetThumbnailsOut {
+	var result bridge.BeeGetThumbnailsOut
+
+	if bee == nil {
+		return result
+	}
+
+	result.Thumbnails, _ = bee.FlowGetThumbnails(dto.Path, dto.Files)
+	return result
 }

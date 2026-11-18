@@ -93,6 +93,7 @@ extern char* HiveListDevices(void);
 extern char* HiveUpdateDeviceSettings(char* in);
 extern char* HiveStop(void);
 extern char* HiveSignoutDevice(char* in);
+extern char* HiveCleanCommand(char* in);
 extern void NewDeviceStartListener(DartCallback cb);
 extern void NewDevicePutInput(char result);
 extern void NewDeviceStopListener(void);
@@ -110,6 +111,8 @@ extern char* BeeFlowSyncStatus(void);
 extern char* BeeFlowSyncWait(void);
 extern char* BeeFlowSyncCancel(void);
 extern char* BeeListTree(char* in);
+extern char* BeeKeysCommand(char* in);
+extern char* BeeGetThumbnails(char* in);
 
 #ifdef __cplusplus
 }

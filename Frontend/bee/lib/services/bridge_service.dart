@@ -248,6 +248,19 @@ class BridgeService {
     return deserialize<KeysCommandOut>(result, KeysCommandOut.fromJson);
   }
 
+  Future<GetThumbnailsOut> beeGetThumbnails(GetThumbnailsIn dto) async {
+    final result = await Isolate.run(() {
+      final dtoJson = serialize(dto, dto.toJson);
+      final nativeLib = DynamicLibrary.open("bithive.so");
+      final beePointer = nativeLib
+          .lookup<NativeFunction<InJsonOutJsonNative>>('BeeGetThumbnails')
+          .asFunction<InJsonOutJsonDart>();
+      final resultPtr = beePointer(dtoJson.toNativeUtf8());
+      return resultPtr.toDartString();
+    });
+    return deserialize<GetThumbnailsOut>(result, GetThumbnailsOut.fromJson);
+  }
+
   String? _beeStart(BeeStartIn dto) {
     final dtoJson = serialize(dto, dto.toJson);
     final resultPtr = _startPointer(dtoJson.toNativeUtf8());

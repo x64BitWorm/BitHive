@@ -61,3 +61,32 @@ class SyncFilesCounterHelper {
 String extractName(String path) {
   return File(path).path.split(Platform.pathSeparator).last;
 }
+
+Future<List<String>> listExistingFiles(String? path) async {
+  if (path == null) {
+    return [];
+  }
+
+  final dir = Directory(path);
+  if (!await dir.exists()) {
+    return [];
+  }
+
+  final result = <String>[];
+  await for (final entity in dir.list(recursive: false)) {
+    if (entity is File) {
+      result.add(entity.path);
+    }
+  }
+
+  return result;
+}
+
+Future<bool> fileExists(String path) async {
+  final file = File(path);
+
+  if (await file.exists()) {
+    return true;
+  }
+  return false;
+}

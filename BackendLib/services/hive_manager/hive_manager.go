@@ -3,6 +3,7 @@ package hive_manager
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"net"
 	"os"
 	"path/filepath"
@@ -24,6 +25,7 @@ type HiveManager struct {
 	Db              *storage.HiveStorage
 	fileTreeManager *services.FileTreeManager
 	backupManager   *services.BackupManager
+	ratelimit       *services.RatelimitManager
 
 	fileCertPath string
 	fileKeyPath  string
@@ -63,6 +65,9 @@ func NewHiveManager(config *models.HiveConfig[ProcessorContext]) (*HiveManager, 
 	return &HiveManager{
 		config:          config,
 		fileTreeManager: services.NewFileTreeManager(),
+		ratelimit: services.NewRatelimitManager(map[string]services.SectionLimit{
+			"GetThumbnails": {Bound: time.Second, Count: 3},
+		}),
 
 		findAgent: network.NewUdpAgent(config.ListenPort),
 		procs:     procs,
@@ -83,7 +88,10 @@ func (hm *HiveManager) StartServer() error {
 		return fmt.Errorf("cannot start server: %w", err)
 	}
 
-	hm.Db = storage.NewHiveStorage(fp.Join(hm.config.WorkingPath, "sqlite.db"))
+	hm.Db = storage.NewHiveStorage(
+		fp.Join(hm.config.WorkingPath, "sqlite.db"),
+		fp.Join(hm.config.WorkingPath, "meta.db"),
+	)
 
 	if !hm.config.DisableUdpBeacon {
 		err = hm.findAgent.StartListener("BitHive")
@@ -210,6 +218,7 @@ func (hm *HiveManager) buildConnWrapperHandlers() []messages.Message {
 		&messages.FileTreeMsg{},
 		&messages.FileUploadMsg{},
 		&messages.ListTreeMsg{},
+		&messages.GetThumbnailsMsg{},
 	}
 }
 
@@ -284,4 +293,29 @@ func (hm *HiveManager) HasPathAccess(path string, currentDevice *storage.Device)
 	}
 
 	return utils.Ptr(filepath.Join(hm.config.ContentPath, deviceSettings.RootFolder, strings.Join(parts[1:], "/")))
+}
+
+func (hm *HiveManager) DeleteInProgressFiles() error {
+	var errs []error
+
+	root := hm.config.ContentPath
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if d.IsDir() || !strings.HasSuffix(d.Name(), ".btat") {
+			return nil
+		}
+
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			errs = append(errs, fmt.Errorf("cannot remove %s: %w", path, err))
+		}
+		return nil
+	})
+
+	if err != nil {
+		errs = append(errs, fmt.Errorf("walk %s: %w", root, err))
+	}
+
+	return errors.Join(errs...)
 }

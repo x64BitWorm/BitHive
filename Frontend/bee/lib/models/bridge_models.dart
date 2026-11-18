@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:ffi';
+import 'dart:typed_data';
 
 class GeneralStatusOut {
   final bool active;
@@ -377,6 +377,32 @@ class KeysCommandOut {
       error: json['error'] != null
           ? ErrorOut.fromJson(json['error'] as Map<String, dynamic>)
           : null,
+    );
+  }
+}
+
+class GetThumbnailsIn {
+  final String path;
+  final List<String> files;
+
+  GetThumbnailsIn({required this.path, required this.files});
+
+  Map<String, dynamic> toJson() => {
+    'path': path,
+    'files': files,
+  };
+}
+
+class GetThumbnailsOut {
+  final Map<String, Uint8List> thumbnails;
+
+  GetThumbnailsOut({required this.thumbnails});
+
+  factory GetThumbnailsOut.fromJson(Map<String, dynamic> json) {
+    final raw = json['thumbnails'] as Map<String, dynamic>?;
+    return GetThumbnailsOut(
+      thumbnails: (raw ?? const {})
+          .map((k, v) => MapEntry(k, base64Decode(v as String))),
     );
   }
 }

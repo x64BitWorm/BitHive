@@ -86,6 +86,21 @@ func HiveSignoutDevice(in *C.char) *C.char {
 	return nil
 }
 
+//export HiveCleanCommand
+func HiveCleanCommand(in *C.char) *C.char {
+	dto := FromNativeJson[bridge.HiveCleanCommandIn](in)
+	if dto == nil {
+		return C.CString("unmarshall error")
+	}
+
+	err := commands_facade.HiveCleanCommand(dto.InProgressFiles)
+	if err != nil {
+		return C.CString(fmt.Errorf("clean error: %w", err).Error())
+	}
+
+	return nil
+}
+
 //export NewDeviceStartListener
 func NewDeviceStartListener(cb C.DartCallback) {
 	commands_facade.NewDeviceStartListener(func(token string, remoteIP string) {
@@ -257,6 +272,17 @@ func BeeKeysCommand(in *C.char) *C.char {
 
 	result := commands_facade.BeeKeysCommand(*dto)
 	return ToNativeJson(*result)
+}
+
+//export BeeGetThumbnails
+func BeeGetThumbnails(in *C.char) *C.char {
+	dto := FromNativeJson[bridge.BeeGetThumbnailsIn](in)
+	if dto == nil {
+		return C.CString("unmarshall error")
+	}
+
+	result := commands_facade.BeeGetThumbnails(*dto)
+	return ToNativeJson(result)
 }
 
 func ToNativeJson[T any](result T) *C.char {

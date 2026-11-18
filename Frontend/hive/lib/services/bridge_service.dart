@@ -1,4 +1,5 @@
 import 'dart:ffi';
+import 'dart:isolate';
 import 'package:bit_hive/services/settings_service.dart';
 import 'package:bit_hive/services/storage_service.dart';
 import 'package:ffi/ffi.dart';
@@ -39,6 +40,7 @@ class BridgeService {
   final InJsonOutErrorDart _hiveUpdateDeviceSettings;
   final InVoidOutJsonDart _hiveStopPointer;
   final InJsonOutErrorDart _hiveSignoutDevicePointer;
+  final InJsonOutErrorDart _hiveCleanCommandPointer;
 
   static Future<BridgeService> init() async {
     final nativeLib = DynamicLibrary.open("bithive.dll");
@@ -69,6 +71,9 @@ class BridgeService {
     final hiveSignoutDevicePointer = nativeLib
         .lookup<NativeFunction<InJsonOutErrorNative>>('HiveSignoutDevice')
         .asFunction<InJsonOutErrorDart>();
+    final hiveCleanCommandPointer = nativeLib
+        .lookup<NativeFunction<InJsonOutErrorNative>>('HiveCleanCommand')
+        .asFunction<InJsonOutErrorDart>();
     return BridgeService._(
       getHiveStatusPointer,
       hiveStartPointer,
@@ -79,6 +84,7 @@ class BridgeService {
       hiveUpdateDeviceSettings,
       hiveStopPointer,
       hiveSignoutDevicePointer,
+      hiveCleanCommandPointer,
     );
   }
 
@@ -92,6 +98,7 @@ class BridgeService {
       this._hiveUpdateDeviceSettings,
       this._hiveStopPointer,
       this._hiveSignoutDevicePointer,
+      this._hiveCleanCommandPointer,
       );
 
   Future<String?> hiveEnsureStarted() async {
@@ -180,6 +187,19 @@ class BridgeService {
     final dtoJson = serialize(dto, dto.toJson);
     final resultPtr = _hiveSignoutDevicePointer(dtoJson.toNativeUtf8());
     return resultPtr == nullptr ? null : resultPtr.toDartString();
+  }
+
+  Future<String?> hiveCleanCommand(HiveCleanCommandIn dto) async {
+    final result = await Isolate.run(() {
+      final dtoJson = serialize(dto, dto.toJson);
+      final nativeLib = DynamicLibrary.open("bithive.dll");
+      final hivePointer = nativeLib
+          .lookup<NativeFunction<InJsonOutErrorNative>>('HiveCleanCommand')
+          .asFunction<InJsonOutErrorDart>();
+      final resultPtr = hivePointer(dtoJson.toNativeUtf8());
+      return resultPtr == nullptr ? null : resultPtr.toDartString();
+    });
+    return result;
   }
 
   String? _hiveStart(HiveStartIn dto) {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -103,4 +104,22 @@ func GetFileHeader(path string, headerSize int) (exists bool, header []byte, fil
 	}
 
 	return true, header, fileSize
+}
+
+func IsValidFileName(s string) bool {
+	if s == "" {
+		return false
+	}
+
+	base := filepath.Base(s)
+
+	if base == "." || base == ".." {
+		return false
+	}
+
+	if s != base {
+		return false
+	}
+
+	return true
 }

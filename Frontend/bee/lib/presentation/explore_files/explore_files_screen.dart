@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path/path.dart' as p;
@@ -20,15 +22,27 @@ class ExploreFilesScreen extends StatefulWidget {
 
 class _ExploreFilesScreenState extends State<ExploreFilesScreen> {
   final ScrollController _scrollController = ScrollController();
+  Timer? _scrollPollTimer;
+
+  final fileHeight = 64.0;
 
   @override
   void initState() {
     super.initState();
     context.read<ExploreFilesBloc>().add(ExploreFilesReloadEvent(path: "/"));
+
+    _scrollPollTimer = Timer.periodic(
+      const Duration(milliseconds: 500),
+          (_) => _onScroll(),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _onScroll();
+    });
   }
 
   @override
   void dispose() {
+    _scrollPollTimer?.cancel();
     _scrollController.dispose();
     super.dispose();
   }
@@ -54,6 +68,13 @@ class _ExploreFilesScreenState extends State<ExploreFilesScreen> {
                   context.read<ExploreFilesBloc>().add(
                     ExploreFilesReloadEvent(path: tree.path, soft: true),
                   );
+                } else if (value == 'showLoaded' && tree != null) {
+                  context.read<ExploreFilesBloc>().add(
+                    ExploreFilesShowLoadedChanged(),
+                  );
+                  context.read<ExploreFilesBloc>().add(
+                    ExploreFilesReloadEvent(path: tree.path, soft: true),
+                  );
                 }
               },
               itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
@@ -64,6 +85,16 @@ class _ExploreFilesScreenState extends State<ExploreFilesScreen> {
                       Icon(Icons.find_in_page),
                       SizedBox(width: 12),
                       Text('Filter'),
+                    ],
+                  ),
+                ),
+                CheckedPopupMenuItem<String>(
+                  value: 'showLoaded',
+                  checked: tree?.showLoaded ?? false,
+                  child: const Row(
+                    children: [
+                      SizedBox(width: 12),
+                      Text('Show Loaded'),
                     ],
                   ),
                 ),
@@ -104,7 +135,7 @@ class _ExploreFilesScreenState extends State<ExploreFilesScreen> {
                           interactive: true,
                           child: ListView.builder(
                             controller: _scrollController,
-                            itemExtent: 64.0,
+                            itemExtent: fileHeight,
                             itemCount: tree.entries.length,
                             itemBuilder: (context, index) => entryElement(tree, tree.entries[index]),
                           ),
@@ -119,17 +150,51 @@ class _ExploreFilesScreenState extends State<ExploreFilesScreen> {
     );
   }
 
+  void _onScroll() {
+    if (!mounted) return;
+    if (!_scrollController.hasClients) return;
+
+    final tree = context.read<ExploreFilesBloc>().state;
+    if (tree is! ExploreFilesBaseState || tree.entries.isEmpty) return;
+
+    final pos = _scrollController.position;
+    final offset = pos.pixels;
+    final viewport = pos.viewportDimension;
+    final total = tree.entries.length;
+
+    final first = (offset / fileHeight).floor().clamp(0, total - 1);
+    final last  = ((offset + viewport) / fileHeight).ceil().clamp(0, total - 1);
+
+    final prefetchFirst = (first - 1).clamp(0, total - 1);
+    final prefetchLast  = (last  + 1).clamp(0, total - 1);
+
+    final visible = <String>{
+      for (var i = prefetchFirst; i <= prefetchLast; i++)
+        tree.entries[i].name,
+    };
+
+    context.read<ExploreFilesBloc>().add(ExploreFilesVisibleChanged(visible: visible));
+  }
+
   Widget entryElement(ExploreFilesBaseState tree, ListTreeEntryDto entry) {
     final status = entry.isDir
         ? ""
         : entry.exists == null
         ? "⟳"
-        : entry.exists == true
+        : entry.exists == true || !tree.showLoaded
         ? " "
         : "⤓";
     return ListTile(
       key: ValueKey<String>(entry.name),
-      leading: Icon(entry.isDir ? Icons.folder : Icons.insert_drive_file),
+      leading: SizedBox(
+        width: 64,
+        height: fileHeight,
+        child: entry.isDir
+            ? Icon(Icons.folder)
+            : entry.image == null
+            ? Icon(Icons.insert_drive_file)
+            : Image.memory(entry.image!, fit: BoxFit.cover),
+      ),
       title: Text(entry.name, maxLines: 1, overflow: .ellipsis, style: Theme.of(context).textTheme.bodyMedium),
       subtitle: Text(
         "$status ${bytesToHumanReadableSize(entry.size)}, ${formatDate(entry.createdAt)}",
@@ -148,7 +213,6 @@ class _ExploreFilesScreenState extends State<ExploreFilesScreen> {
             ExploreFilesOpenFileEvent(
               path: "${tree.path}${entry.name}",
               beePath: tree.beePath!,
-              exists: entry.exists,
             ),
           );
         }

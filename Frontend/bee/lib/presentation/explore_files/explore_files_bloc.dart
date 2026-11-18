@@ -1,11 +1,12 @@
 import 'dart:io';
-
 import 'package:bit_hive/services/bridge_service.dart';
+import 'package:bit_hive/services/log_service.dart';
 import 'package:bit_hive/services/worker_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path/path.dart' as p;
+import 'dart:typed_data';
 
 import '../../main.dart';
 import '../../models/bridge_models.dart';
@@ -17,14 +18,21 @@ import 'explore_files_state.dart';
 class ExploreFilesBloc extends Bloc<ExploreFilesEvent, ExploreFilesState> {
   final WorkerService workerService = getIt<WorkerService>();
   final BridgeService bridgeService = getIt<BridgeService>();
+  final LogService logService = getIt<LogService>();
+
   ListTreeOut? lastTree;
   String? filterStr;
+  bool showLoaded = false;
+  Map<String, Uint8List> images = <String, Uint8List>{};
+  Set<String> requestedImages = <String>{};
 
   ExploreFilesBloc() : super(ExploreFilesInitialState()) {
     on<ExploreFilesReloadEvent>((event, emit) async {
       ListTreeOut? tree = lastTree;
 
       if (!event.soft) {
+        images.clear();
+        requestedImages.clear();
         tree = await bridgeService.beeListTree(ListTreeIn(path: event.path));
         if (tree.error != null) {
           Fluttertoast.showToast(msg: "Unable to show tree - ${tree.error}");
@@ -49,13 +57,17 @@ class ExploreFilesBloc extends Bloc<ExploreFilesEvent, ExploreFilesState> {
         return;
       }
 
-      var existingFiles = (await listExistingFiles(tree.beePath))
-          .map((path) => extractName(path)).toSet();
+      Set<String> existingFiles = <String>{};
+      if (showLoaded) {
+        existingFiles = (await listExistingFiles(tree.beePath))
+            .map((path) => extractName(path)).toSet();
+      }
 
       emit(ExploreFilesBaseState(
         path: tree.path,
         beePath: tree.beePath,
         filter: filterStr,
+        showLoaded: showLoaded,
         entries: tree.entries
             .where((entry) => filterStr == null || entry.name.toLowerCase().contains(filterStr!.toLowerCase()))
             .map((entry) => ListTreeEntryDto(
@@ -64,14 +76,17 @@ class ExploreFilesBloc extends Bloc<ExploreFilesEvent, ExploreFilesState> {
           isDir: entry.isDir,
           createdAt: entry.createdAt,
           exists: existingFiles.contains(entry.name),
+          image: images[entry.name],
         )).toList(),
       ));
     });
 
     on<ExploreFilesOpenFileEvent>((event, emit) async {
-      if (event.exists == true) {
-        await OpenFilex.open(p.join(event.beePath, extractName(event.path)));
-      } else if (event.exists == false) {
+      final path = p.join(event.beePath, extractName(event.path));
+      final exists = await fileExists(path);
+      if (exists) {
+        await OpenFilex.open(path);
+      } else {
         final s = state as ExploreFilesBaseState;
         final name = extractName(event.path);
         var entries = replaceExistenceByName(s.entries, name, null);
@@ -79,6 +94,7 @@ class ExploreFilesBloc extends Bloc<ExploreFilesEvent, ExploreFilesState> {
           path: s.path,
           beePath: s.beePath,
           filter: filterStr,
+          showLoaded: showLoaded,
           entries: entries,
         ));
 
@@ -102,6 +118,7 @@ class ExploreFilesBloc extends Bloc<ExploreFilesEvent, ExploreFilesState> {
           path: s.path,
           beePath: s.beePath,
           filter: filterStr,
+          showLoaded: showLoaded,
           entries: entries,
         ));
       }
@@ -110,26 +127,49 @@ class ExploreFilesBloc extends Bloc<ExploreFilesEvent, ExploreFilesState> {
     on<ExploreFilesFilterChangedEvent>((event, emit) async {
       filterStr = event.filter;
     });
-  }
 
-  Future<List<String>> listExistingFiles(String? path) async {
-    if (path == null) {
-      return [];
-    }
+    on<ExploreFilesShowLoadedChanged>((event, emit) async {
+      showLoaded = !showLoaded;
+    });
 
-    final dir = Directory(path);
-    if (!await dir.exists()) {
-      return [];
-    }
+    on<ExploreFilesVisibleChanged>((event, emit) async {
+      final s = state as ExploreFilesBaseState;
 
-    final result = <String>[];
-    await for (final entity in dir.list(recursive: false)) {
-      if (entity is File) {
-        result.add(entity.path);
+      final imagesRequested = event.visible.where((v) => !images.containsKey(v) && !requestedImages.contains(v)).take(5);
+      if (imagesRequested.isEmpty) {
+        return;
       }
-    }
 
-    return result;
+      final result = await bridgeService.beeGetThumbnails(GetThumbnailsIn(
+        path: s.path,
+        files: imagesRequested.toList(),
+      ));
+      for (final k in result.thumbnails.keys) {
+        images[k] = result.thumbnails[k]!;
+      }
+      requestedImages.addAll(imagesRequested);
+
+      final entries = s.entries.toList();
+      for(int i = 0; i < entries.length; i++) {
+        final ent = entries[i];
+        entries[i] = ListTreeEntryDto(
+          name: ent.name,
+          size: ent.size,
+          isDir: ent.isDir,
+          createdAt: ent.createdAt,
+          exists: ent.exists,
+          image: images[ent.name],
+        );
+      }
+
+      emit(ExploreFilesBaseState(
+        path: s.path,
+        beePath: s.beePath,
+        filter: filterStr,
+        showLoaded: showLoaded,
+        entries: entries,
+      ));
+    });
   }
 
   List<ListTreeEntryDto> replaceExistenceByName(List<ListTreeEntryDto> entries, String name, bool? exists) {
@@ -151,6 +191,7 @@ class ExploreFilesBloc extends Bloc<ExploreFilesEvent, ExploreFilesState> {
           isDir: foundEnt.isDir,
           createdAt: foundEnt.createdAt,
           exists: exists,
+          image: images[foundEnt.name],
       );
     }
 
