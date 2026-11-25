@@ -282,7 +282,6 @@ class WorkerService {
       ),
     );
 
-    await _notificationsService.rescheduleNotificationsWorker();
     _logService.log("[Worker] Period set to $days days");
   }
 

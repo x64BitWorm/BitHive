@@ -1,9 +1,11 @@
 import 'package:bit_hive/presentation/welcome/welcome_bloc.dart';
 import 'package:bit_hive/presentation/welcome/welcome_event.dart';
 import 'package:bit_hive/presentation/welcome/welcome_state.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../widgets/appbar_widget.dart';
 
@@ -36,8 +38,20 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     TextSpan(text: '''
 It seems that you running this program for first time. 
 
-BitHive allows you to securely backup data from your devices (Android/IOS) directly to your PC. Private, Free, Locally
+BitHive allows you to securely backup data from your Android devices directly to your PC. Private, Free, Locally
 '''
+                    ),
+                    TextSpan(
+                      text: 'How can I use the app?',
+                      style: TextStyle(
+                        color: Colors.blue,
+                        decoration: TextDecoration.underline,
+                      ),
+                      recognizer: TapGestureRecognizer()
+                        ..onTap = () async {
+                          final url = Uri.parse('https://github.com/x64BitWorm/BitHive/blob/main/USAGE.md');
+                          await launchUrl(url);
+                        },
                     ),
                   ],
                 ),

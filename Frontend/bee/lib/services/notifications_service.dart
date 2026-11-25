@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:bit_hive/services/settings_service.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:workmanager/workmanager.dart';
@@ -12,39 +14,13 @@ class NotificationsService {
   final SettingsService _settingsService = getIt<SettingsService>();
   final LogService _logService = getIt<LogService>();
 
-  static final FlutterLocalNotificationsPlugin notifications =
-    FlutterLocalNotificationsPlugin();
+  FlutterLocalNotificationsPlugin? notifications;
 
   static Future<NotificationsService> init() async {
     return NotificationsService._();
   }
 
   NotificationsService._();
-
-  Future<void> showSyncReminder(DateTime lastSyncDate) async {
-    _logService.log("[Notification] Sync remainder shown");
-    const AndroidInitializationSettings initializationSettingsAndroid =
-    AndroidInitializationSettings('@mipmap/ic_launcher');
-    const InitializationSettings initializationSettings =
-    InitializationSettings(android: initializationSettingsAndroid);
-    await notifications.initialize(initializationSettings);
-
-    const AndroidNotificationDetails androidPlatformChannelSpecifics =
-    AndroidNotificationDetails(
-      'bithive_channel_id',
-      'Sync Reminders',
-      channelDescription: 'Sync reminder messages',
-    );
-    const NotificationDetails platformChannelSpecifics =
-    NotificationDetails(android: androidPlatformChannelSpecifics);
-
-    await notifications.show(
-      0,
-      'What about sync?',
-      'No synchronization for ${DateTime.now().difference(lastSyncDate).inDays} days',
-      platformChannelSpecifics,
-    );
-  }
 
   Future<bool> getNotificationsEnabled() async {
     final lastSetting = await _settingsService.getWorkerSetting();
@@ -67,7 +43,7 @@ class NotificationsService {
       ),
     );
 
-    await rescheduleNotificationsWorker();
+    await _setupWorker();
     _logService.log("[Worker] IsNotificationsEnabled set to $isEnabled");
   }
 
@@ -78,32 +54,51 @@ class NotificationsService {
       return;
     }
 
-    await rescheduleNotificationsWorker();
-
     var nextSyncDeadline = syncStatus.lastSyncDate.add(Duration(days: lastSetting.syncPeriodDays));
     if (lastSetting.isNotificationsEnabled && nextSyncDeadline.isBefore(DateTime.now())) {
-      await showSyncReminder(syncStatus.lastSyncDate);
+      await _showSyncReminder(syncStatus.lastSyncDate);
     }
   }
 
-  Future<void> rescheduleNotificationsWorker() async {
+  Future<void> _setupWorker() async {
     await Workmanager().cancelByUniqueName(taskNotificationsId);
+
     final lastSetting = await _settingsService.getWorkerSetting();
-    final syncStatus = await _settingsService.getSyncStatus();
     if (lastSetting == null || !lastSetting.isNotificationsEnabled) {
       return;
     }
 
-    var nextSyncDeadline = syncStatus.lastSyncDate.add(Duration(days: lastSetting.syncPeriodDays));
-    var delay = nextSyncDeadline.difference(DateTime.now());
-    if (nextSyncDeadline.isBefore(DateTime.now())) {
-      delay = Duration(days: 3);
-    }
+    await Workmanager().registerPeriodicTask(
+      taskNotificationsId,
+      taskNotificationsId,
+      frequency: Duration(days: 1),
+      flexInterval: Duration(hours: 12),
+    );
+  }
 
-    await Workmanager().registerOneOffTask(
-      taskNotificationsId,
-      taskNotificationsId,
-      initialDelay: delay,
+  Future<void> _showSyncReminder(DateTime lastSyncDate) async {
+    _logService.log("[Notification] Sync remainder shown");
+    notifications ??= FlutterLocalNotificationsPlugin();
+    const AndroidInitializationSettings initializationSettingsAndroid =
+    AndroidInitializationSettings('@mipmap/ic_launcher');
+    const InitializationSettings initializationSettings =
+    InitializationSettings(android: initializationSettingsAndroid);
+    await notifications!.initialize(initializationSettings);
+
+    const AndroidNotificationDetails androidPlatformChannelSpecifics =
+    AndroidNotificationDetails(
+      'bithive_channel_id',
+      'Sync Reminders',
+      channelDescription: 'Sync reminder messages',
+    );
+    const NotificationDetails platformChannelSpecifics =
+    NotificationDetails(android: androidPlatformChannelSpecifics);
+
+    await notifications!.show(
+      Random().nextInt(2000000000),
+      'What about sync?',
+      'No synchronization for ${DateTime.now().difference(lastSyncDate).inDays} days',
+      platformChannelSpecifics,
     );
   }
 }

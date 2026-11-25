@@ -66,7 +66,7 @@ func NewHiveManager(config *models.HiveConfig[ProcessorContext]) (*HiveManager, 
 		config:          config,
 		fileTreeManager: services.NewFileTreeManager(),
 		ratelimit: services.NewRatelimitManager(map[string]services.SectionLimit{
-			"GetThumbnails": {Bound: time.Second, Count: 3},
+			"GetThumbnails": {Bound: time.Second, Count: 5},
 		}),
 
 		findAgent: network.NewUdpAgent(config.ListenPort),

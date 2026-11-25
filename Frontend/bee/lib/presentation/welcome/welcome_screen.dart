@@ -122,7 +122,7 @@ If you already setup a Hive -
                       ),
                       recognizer: TapGestureRecognizer()
                         ..onTap = () async {
-                          final url = Uri.parse('https://flutter.dev'); // todo real url
+                          final url = Uri.parse('https://github.com/x64BitWorm/BitHive/blob/main/USAGE.md');
                           await launchUrl(url);
                         },
                     ),
@@ -143,8 +143,9 @@ If you already setup a Hive -
                   if (loading) {
                     return;
                   }
+                  final address = _controller.text.trim();
                   context.read<WelcomeBloc>().add(WelcomeConnectToHiveEvent(
-                      address: _controller.text,
+                      address: address.isEmpty ? null : address,
                   ));
                 },
                 icon: loading

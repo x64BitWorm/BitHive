@@ -54,7 +54,12 @@ class _PermissionsScreenPairing extends State<PermissionsScreen> {
                 child: Column(
                   crossAxisAlignment: .stretch,
                   mainAxisAlignment: .center,
+                  spacing: 5,
                   children: [
+                    permissionButton(
+                        'Battery: No restrictions\noptional but recommended', Icons.battery_full,
+                            () => context.read<PermissionsBloc>().add(PermissionsOpenSettingsEvent())
+                    ),
                     if (requestForFiles)
                       permissionButton(
                           'Grant files permission', Icons.file_open,
@@ -66,6 +71,13 @@ class _PermissionsScreenPairing extends State<PermissionsScreen> {
                               () => context.read<PermissionsBloc>().add(PermissionsNotificationsRequestedEvent())
                       ),
                   ],
+                ),
+              ),
+              SizedBox(height: 30),
+              Text(
+                'We recommend setting power management policy to "no restrictions" mode in the power consumption policy, as this interferes with background synchronization (especially on Redmi/Xiaomi)',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],

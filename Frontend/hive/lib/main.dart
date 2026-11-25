@@ -55,6 +55,7 @@ void main(List<String> args) async {
   );
 
   windowManager.waitUntilReadyToShow(windowOptions, () async {
+    await Future.delayed(const Duration(milliseconds: 500));
     if (isAutostart) {
       await windowManager.hide();
     } else {

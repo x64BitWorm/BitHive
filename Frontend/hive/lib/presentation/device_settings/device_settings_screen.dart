@@ -236,6 +236,10 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                                               value: 1209600000000000,
                                               label: '2 Weeks',
                                             ),
+                                            DropdownMenuEntry(
+                                              value: 2592000000000000,
+                                              label: '1 Month',
+                                            ),
                                           ],
                                           expandedInsets: EdgeInsets.zero,
                                         ),

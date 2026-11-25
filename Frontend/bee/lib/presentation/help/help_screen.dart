@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../widgets/appbar_widget.dart';
 import 'help_bloc.dart';
@@ -50,6 +51,18 @@ For the app to create backups, your smartphone and computer only need to be on t
 You don't even need to launch the app to initiate a backup — your device will automatically start it when it's time for the next sync.
 You can configure backup folders from your computer running Hive.
 ''',
+                      ),
+                      TextSpan(
+                        text: 'Read more about usecases',
+                        style: TextStyle(
+                          color: Colors.blue,
+                          decoration: TextDecoration.underline,
+                        ),
+                        recognizer: TapGestureRecognizer()
+                          ..onTap = () async {
+                            final url = Uri.parse('https://github.com/x64BitWorm/BitHive/blob/main/USAGE.md');
+                            await launchUrl(url);
+                          },
                       ),
                     ],
                   ),
