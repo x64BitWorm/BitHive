@@ -112,11 +112,11 @@ class _EncryptionScreenState extends State<EncryptionScreen> {
                         icon: const Icon(Icons.more_horiz),
                         onSelected: (String value) async {
                           if (value == 'activate') {
-                            Fluttertoast.showToast(msg: "New key will be applied after restart");
                             context.read<EncryptionBloc>().add(EncryptionSelectKeyEvent(id: key.id!));
-                          } if (value == 'disable') {
-                            Fluttertoast.showToast(msg: "Key will be disabled after restart");
+                            await _showRestartDialog(context);
+                          } else if (value == 'disable') {
                             context.read<EncryptionBloc>().add(EncryptionDisableKeyEvent());
+                            await _showRestartDialog(context);
                           } else if (value == 'copy') {
                             await Clipboard.setData(ClipboardData(text: "${key.id!}:${key.value!}"));
                             Fluttertoast.showToast(msg: "<ID:KEY> copied to clipboard! Share it to another bee via safe way");
@@ -177,4 +177,20 @@ class _EncryptionScreenState extends State<EncryptionScreen> {
       },
     );
   }
+}
+
+Future<void> _showRestartDialog(BuildContext context) {
+  return showDialog(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Restart required'),
+      content: const Text('The encryption key will be applied after the app restarts.'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('OK'),
+        ),
+      ],
+    ),
+  );
 }

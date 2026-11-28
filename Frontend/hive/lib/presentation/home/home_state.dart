@@ -18,8 +18,9 @@ class HomeInitialState extends HomeState {
 
 class HomeErrorState extends HomeState {
   final String errorMessage;
+  final bool isStartFailure;
 
-  HomeErrorState({required this.errorMessage});
+  HomeErrorState({required this.errorMessage, this.isStartFailure = false});
 }
 
 class HomeAddDeviceState extends HomeState {}

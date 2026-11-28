@@ -22,9 +22,12 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       isWritable: false,
   )) {
     on<HomeStartEvent>((context, emit) async {
-      final err = await bridgeService.hiveEnsureStarted();
-      if (err != null) {
-        emit(HomeErrorState(errorMessage: err));
+      final started = await bridgeService.hiveEnsureStarted();
+      if (started.error != null) {
+        emit(HomeErrorState(
+          errorMessage: started.error!,
+          isStartFailure: started.startFailed,
+        ));
         return;
       }
 

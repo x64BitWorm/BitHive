@@ -94,10 +94,14 @@ class NotificationsService {
     const NotificationDetails platformChannelSpecifics =
     NotificationDetails(android: androidPlatformChannelSpecifics);
 
+    final neverSynced = lastSyncDate.year < 2001;
+
     await notifications!.show(
       Random().nextInt(2000000000),
       'What about sync?',
-      'No synchronization for ${DateTime.now().difference(lastSyncDate).inDays} days',
+      neverSynced
+          ? 'No synchronization has been done yet'
+          : 'No synchronization for ${DateTime.now().difference(lastSyncDate).inDays} days',
       platformChannelSpecifics,
     );
   }

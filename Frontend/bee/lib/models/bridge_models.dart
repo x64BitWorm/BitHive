@@ -144,9 +144,9 @@ class GetBackupProfileOut {
 
   factory GetBackupProfileOut.fromJson(Map<String, dynamic> json) {
     return GetBackupProfileOut(
-      rootFolder: json['rootFolder'] as String,
-      backupPeriod: json['backupPeriod'] as int,
-      backupPaths: (json['backupPaths'] as List<dynamic>)
+      rootFolder: json['rootFolder'] as String? ?? '',
+      backupPeriod: json['backupPeriod'] as int? ?? 0,
+      backupPaths: ((json['backupPaths'] as List<dynamic>?) ?? [])
           .map((e) => BackupSettingsRuleOut.fromJson(e as Map<String, dynamic>))
           .toList(),
       uploadBlocked: json['uploadBlocked'] as bool? ?? false,

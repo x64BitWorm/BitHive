@@ -76,7 +76,7 @@ class _SyncbackScreenState extends State<SyncbackScreen> {
                     onPressed: () {
                       context.go("/instant", extra: InstantShareCall(
                           mode: .download,
-                          downloadNewerThanDays:  DateTime.now().difference(_newerThanDate).inDays),
+                          downloadNewerThanDays: _calendarDaysAgo(_newerThanDate)),
                       );
                     },
                   ),
@@ -88,4 +88,11 @@ class _SyncbackScreenState extends State<SyncbackScreen> {
       },
     );
   }
+}
+
+int _calendarDaysAgo(DateTime date) {
+  final now = DateTime.now();
+  final today = DateTime.utc(now.year, now.month, now.day);
+  final chosen = DateTime.utc(date.year, date.month, date.day);
+  return today.difference(chosen).inDays;
 }

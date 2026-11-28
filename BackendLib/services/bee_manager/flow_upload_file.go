@@ -150,7 +150,8 @@ func (bm *BeeManager) flowUploadFile(ctx context.Context, cw *network.ConnWrappe
 	if bm.encryptor.IsEncryptionEnabled() {
 		fInOffset, fOutOffset = encryption.GetOffsetFromEncryptedFile(answer.Offset)
 	} else {
-		fInOffset, fOutOffset = encryption.GetOffsetFromPlainFile(answer.Offset)
+		_, fInOffset = encryption.GetOffsetFromPlainFile(answer.Offset)
+		fOutOffset = 0
 	}
 
 	_, err = f.Seek(fInOffset, io.SeekStart)

@@ -30,7 +30,8 @@ func (ftm *FileTreeManager) GetFromPaths(paths []string, calcHash bool, newerTha
 	result := make(FileTree)
 	var afterDate time.Time
 	if newerThanDays != nil {
-		afterDate = time.Now().AddDate(0, 0, -*newerThanDays)
+		now := time.Now()
+		afterDate = time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location()).AddDate(0, 0, -*newerThanDays)
 	}
 
 	for idx, path := range paths {

@@ -186,7 +186,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return AlertDialog(
           title: const Text('Confirmation'),
           content: const Text(
-            'Do you want to reset Hive? It will delete all devices. Hive content data will NOT be deleted.',
+            'Do you want to reset Hive? All devices and settings will be deleted and the app will return to its initial state. Hive content data will NOT be deleted.',
           ),
           actions: <Widget>[
             TextButton(

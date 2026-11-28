@@ -4,8 +4,11 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"image"
+	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"unilib/models/messages"
 	"unilib/network"
@@ -33,7 +36,7 @@ func (p *GetThumbnails) GetInfo() network.ProcessorInfo {
 }
 
 func (p *GetThumbnails) Process(cw *network.ConnWrapper, prCtx ProcessorContext) (*network.Processor[ProcessorContext], error) {
-	if !prCtx.Hive.ratelimit.Allow("GetThumbnails", string(*prCtx.DeviceId)) {
+	if !prCtx.Hive.ratelimit.Allow("GetThumbnails", strconv.Itoa(*prCtx.DeviceId)) {
 		return nil, errors.New("ratelimit reached")
 	}
 
@@ -93,13 +96,12 @@ func (p *GetThumbnails) Process(cw *network.ConnWrapper, prCtx ProcessorContext)
 				continue
 			}
 
-			src, err := imaging.Open(file)
-			if err != nil {
+			if !fitsImageLimits(file) {
 				continue
 			}
 
-			imgSize := src.Bounds().Size()
-			if imgSize.X > maxImgSide || imgSize.Y > maxImgSide {
+			src, err := imaging.Open(file)
+			if err != nil {
 				continue
 			}
 
@@ -134,4 +136,19 @@ func (p *GetThumbnails) Process(cw *network.ConnWrapper, prCtx ProcessorContext)
 	}
 
 	return nil, nil
+}
+
+func fitsImageLimits(path string) bool {
+	file, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer file.Close()
+
+	config, _, err := image.DecodeConfig(file)
+	if err != nil {
+		return false
+	}
+
+	return config.Width <= maxImgSide && config.Height <= maxImgSide
 }

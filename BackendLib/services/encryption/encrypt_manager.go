@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"os"
+	"strings"
 	"unilib/models/common_dto"
 )
 
@@ -20,7 +21,11 @@ func NewEncryptManager(mainKeyId string, keysReader KeysReader) *EncryptManager 
 	if keysReader == nil {
 		return nil
 	}
-	keys := keysReader.ListKeys()
+	mainKeyId = strings.ToLower(strings.TrimSpace(mainKeyId))
+	keys := make(map[string]common_dto.EncryptionKeyPair)
+	for id, pair := range keysReader.ListKeys() {
+		keys[strings.ToLower(strings.TrimSpace(id))] = pair
+	}
 	if mainKeyId != "" {
 		if _, ok := keys[mainKeyId]; !ok {
 			return nil

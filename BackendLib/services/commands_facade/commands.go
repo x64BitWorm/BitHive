@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 	"unilib/models"
@@ -106,6 +107,7 @@ func HiveStart(dto bridge.HiveStartIn) error {
 
 	err = hive.StartServer()
 	if err != nil {
+		hive = nil
 		return fmt.Errorf("hive start: %w", err)
 	}
 
@@ -557,7 +559,7 @@ func BeeKeysCommand(dto bridge.BeeKeysCommandIn) *bridge.BeeKeysCommandOut {
 			})
 		}
 	case "add":
-		id := dto.Id
+		id := strings.ToLower(strings.TrimSpace(dto.Id))
 		value := dto.Value
 		if id == "" {
 			idBytes := make([]byte, 4)
@@ -602,7 +604,7 @@ func BeeKeysCommand(dto bridge.BeeKeysCommandIn) *bridge.BeeKeysCommandOut {
 			return &result
 		}
 	case "remove":
-		if err := bee.Db.KeyRemove(dto.Id); err != nil {
+		if err := bee.Db.KeyRemove(strings.ToLower(strings.TrimSpace(dto.Id))); err != nil {
 			result.Error = utils.Ptr(err.Error())
 			return &result
 		}

@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:bit_hive/models/settings_model.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:workmanager/workmanager.dart';
 
 import '../models/bridge_models.dart';
 import '../models/last_sync_model.dart';
@@ -92,6 +93,7 @@ class SettingsService {
   }
 
   Future<void> leaveHive() async {
+    await Workmanager().cancelAll();
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
 

@@ -118,18 +118,18 @@ class BridgeService {
 
   String? beeStop() {
     final resultPtr = _stopPointer();
-    return resultPtr == nullptr ? null : resultPtr.toDartString();
+    return takeOwnedString(_nativeLib, resultPtr);
   }
 
   GeneralStatusOut beeIsStarted() {
     final resultPtr = _isStartedPointer();
-    final result = resultPtr.toDartString();
+    final result = takeOwnedString(_nativeLib, resultPtr)!;
     return deserialize<GeneralStatusOut>(result, GeneralStatusOut.fromJson);
   }
 
   GeneralStatusOut beeIsHiveAdded() {
     final resultPtr = _isHiveAddedPointer();
-    final result = resultPtr.toDartString();
+    final result = takeOwnedString(_nativeLib, resultPtr)!;
     return deserialize<GeneralStatusOut>(result, GeneralStatusOut.fromJson);
   }
 
@@ -141,7 +141,7 @@ class BridgeService {
           .lookup<NativeFunction<InJsonOutJsonNative>>('BeeIsHostDetected')
           .asFunction<InJsonOutJsonDart>();
       final resultPtr = isHostDetectedPointer(dtoJson.toNativeUtf8());
-      return resultPtr.toDartString();
+      return takeOwnedString(nativeLib, resultPtr)!;
     });
     return deserialize<GeneralStatusOut>(result, GeneralStatusOut.fromJson);
   }
@@ -165,12 +165,12 @@ class BridgeService {
           .asFunction<InVoidOutJsonDart>();
       return flowSignupPointer();
     });
-    return resultPtr == nullptr ? null : resultPtr.toDartString();
+    return takeOwnedString(_nativeLib, resultPtr);
   }
 
   Future<GetBackupProfileOut> beeFlowGetBackupProfile() async {
     final resultPtr = _flowGetBackupProfilePointer();
-    final resultStr = resultPtr.toDartString();
+    final resultStr = takeOwnedString(_nativeLib, resultPtr)!;
     final result = deserialize<GetBackupProfileOut>(resultStr, GetBackupProfileOut.fromJson);
     await _settingsService.updateLastBackupProfile(result);
     return result;
@@ -185,7 +185,7 @@ class BridgeService {
           .asFunction<InJsonOutErrorDart>();
       return flowSyncTreePointer(dtoJson.toNativeUtf8());
     });
-    return resultPtr == nullptr ? null : resultPtr.toDartString();
+    return takeOwnedString(_nativeLib, resultPtr);
   }
 
   Future<SyncProcessingStateOut> beeFlowSyncStatus() async {
@@ -195,7 +195,7 @@ class BridgeService {
           .lookup<NativeFunction<InVoidOutJsonNative>>('BeeFlowSyncStatus')
           .asFunction<InVoidOutJsonDart>();
       final resultPtr = flowSyncStatusPointer();
-      return resultPtr.toDartString();
+      return takeOwnedString(nativeLib, resultPtr)!;
     });
     return deserialize<SyncProcessingStateOut>(result, SyncProcessingStateOut.fromJson);
   }
@@ -207,7 +207,7 @@ class BridgeService {
           .lookup<NativeFunction<InVoidOutJsonNative>>('BeeFlowSyncWait')
           .asFunction<InVoidOutJsonDart>();
       final resultPtr = flowSyncWaitPointer();
-      return resultPtr == nullptr ? null : resultPtr.toDartString();
+      return takeOwnedString(nativeLib, resultPtr);
     });
   }
 
@@ -218,7 +218,7 @@ class BridgeService {
           .lookup<NativeFunction<InVoidOutJsonNative>>('BeeFlowSyncCancel')
           .asFunction<InVoidOutJsonDart>();
       final resultPtr = flowSyncCancelPointer();
-      return resultPtr == nullptr ? null : resultPtr.toDartString();
+      return takeOwnedString(nativeLib, resultPtr);
     });
   }
 
@@ -230,7 +230,7 @@ class BridgeService {
           .lookup<NativeFunction<InJsonOutJsonNative>>('BeeListTree')
           .asFunction<InJsonOutJsonDart>();
       final resultPtr = beeListTreePointer(dtoJson.toNativeUtf8());
-      return resultPtr.toDartString();
+      return takeOwnedString(nativeLib, resultPtr)!;
     });
     return deserialize<ListTreeOut>(result, ListTreeOut.fromJson);
   }
@@ -243,7 +243,7 @@ class BridgeService {
           .lookup<NativeFunction<InJsonOutJsonNative>>('BeeKeysCommand')
           .asFunction<InJsonOutJsonDart>();
       final resultPtr = beePointer(dtoJson.toNativeUtf8());
-      return resultPtr.toDartString();
+      return takeOwnedString(nativeLib, resultPtr)!;
     });
     return deserialize<KeysCommandOut>(result, KeysCommandOut.fromJson);
   }
@@ -256,7 +256,7 @@ class BridgeService {
           .lookup<NativeFunction<InJsonOutJsonNative>>('BeeGetThumbnails')
           .asFunction<InJsonOutJsonDart>();
       final resultPtr = beePointer(dtoJson.toNativeUtf8());
-      return resultPtr.toDartString();
+      return takeOwnedString(nativeLib, resultPtr)!;
     });
     return deserialize<GetThumbnailsOut>(result, GetThumbnailsOut.fromJson);
   }
@@ -264,6 +264,20 @@ class BridgeService {
   String? _beeStart(BeeStartIn dto) {
     final dtoJson = serialize(dto, dto.toJson);
     final resultPtr = _startPointer(dtoJson.toNativeUtf8());
-    return resultPtr == nullptr ? null : resultPtr.toDartString();
+    return takeOwnedString(_nativeLib, resultPtr);
+  }
+}
+
+String? takeOwnedString(DynamicLibrary nativeLib, Pointer<Utf8> ptr) {
+  if (ptr == nullptr) {
+    return null;
+  }
+  try {
+    return ptr.toDartString();
+  } finally {
+    final free = nativeLib.lookupFunction<
+        Void Function(Pointer<Utf8>),
+        void Function(Pointer<Utf8>)>('FreeString');
+    free(ptr);
   }
 }

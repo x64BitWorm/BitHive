@@ -36,6 +36,7 @@ class HiveStartIn {
   Map<String, dynamic> toJson() => {
     'workingPath': workingPath,
     'contentPath': contentPath,
+    'backupContentPath': backupContentPath,
     'instantPath': instantPath,
     'uploadBlocked': uploadBlocked,
     'listenInterface': listenInterface,

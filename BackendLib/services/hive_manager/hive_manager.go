@@ -101,7 +101,7 @@ func (hm *HiveManager) StartServer() error {
 	}
 
 	if hm.config.BackupContentPath != "" {
-		hm.backupManager = services.NewBackupManager(60, hm.config.ContentPath, hm.config.BackupContentPath,
+		hm.backupManager = services.NewBackupManager(120, hm.config.ContentPath, hm.config.BackupContentPath,
 			hm.Db, hm.fileTreeManager)
 		hm.backupManager.Start()
 	}
@@ -262,15 +262,13 @@ func (hm *HiveManager) HasPathAccess(path string, currentDevice *storage.Device)
 	}
 
 	path = strings.Trim(path, "/")
-	parts := strings.Split(path, "/")
-	if len(parts) == 0 {
+	if !utils.IsPathSafe(path) {
 		return nil
 	}
 
-	for _, part := range parts {
-		if part == "." || part == ".." {
-			return nil
-		}
+	parts := strings.Split(path, "/")
+	if len(parts) == 0 {
+		return nil
 	}
 
 	deviceName := parts[0]
@@ -292,7 +290,14 @@ func (hm *HiveManager) HasPathAccess(path string, currentDevice *storage.Device)
 		return nil
 	}
 
-	return utils.Ptr(filepath.Join(hm.config.ContentPath, deviceSettings.RootFolder, strings.Join(parts[1:], "/")))
+	contentRoot := filepath.Clean(hm.config.ContentPath)
+	result := filepath.Join(contentRoot, deviceSettings.RootFolder, strings.Join(parts[1:], "/"))
+	rootPrefix := strings.TrimSuffix(contentRoot, string(os.PathSeparator)) + string(os.PathSeparator)
+	if !strings.HasPrefix(result, rootPrefix) {
+		return nil
+	}
+
+	return &result
 }
 
 func (hm *HiveManager) DeleteInProgressFiles() error {

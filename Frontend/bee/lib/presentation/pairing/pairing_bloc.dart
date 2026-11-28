@@ -11,45 +11,60 @@ class PairingBloc extends Bloc<PairingEvent, PairingState> {
   final BridgeService bridgeService = getIt<BridgeService>();
   final SettingsService settingsService = getIt<SettingsService>();
 
+  bool _answered = false;
+  bool _denied = false;
+
   PairingBloc() : super(PairingInitialState()) {
     on<PairingInitEvent>((event, emit) async {
+      _answered = false;
+      _denied = false;
       bridgeService.beeConnectStartListener((token) {
         if (!isClosed) {
           add(PairingTokenReceivedEvent(token: token));
         }
       });
-      var error = await bridgeService.beeFlowSignup();
+
+      final error = await bridgeService.beeFlowSignup();
+      if (isClosed) {
+        return;
+      }
+
+      if (_denied) {
+        emit(PairingToSplashState());
+        return;
+      }
       if (error != null) {
         emit(PairingErrorState(message: error));
+        return;
+      }
+
+      await settingsService.setSettings(SettingsModel(hiveSetUp: true));
+      if (!isClosed) {
+        emit(PairingToSplashState());
       }
     });
 
-    on<PairingConnectEvent>((event, emit) async {
+    on<PairingConnectEvent>((event, emit) {
+      if (_answered) {
+        return;
+      }
+      _answered = true;
+      emit(PairingLoadingState());
       bridgeService.beeConnectPutInput(true);
-      await _redirectToHome(emit);
     });
 
-    on<PairingDenyEvent>((event, emit) async {
+    on<PairingDenyEvent>((event, emit) {
+      if (_answered) {
+        return;
+      }
+      _answered = true;
+      _denied = true;
+      emit(PairingLoadingState());
       bridgeService.beeConnectPutInput(false);
-      await _redirectToHome(emit);
     });
 
     on<PairingTokenReceivedEvent>((event, emit) {
       emit(PairingDisplayState(token: event.token));
     });
-  }
-
-  Future<void> _redirectToHome(Emitter<PairingState> emit) async {
-    emit(PairingLoadingState());
-    await Future.delayed(Duration(seconds: 10));
-    var result = bridgeService.beeIsHiveAdded();
-    if (result.active) {
-      settingsService.setSettings(
-          SettingsModel(hiveSetUp: true)
-      );
-    }
-    if (!isClosed) {
-      emit(PairingToSplashState());
-    }
   }
 }

@@ -1,6 +1,7 @@
 package main
 
 /*
+#include <stdlib.h>
 #include "bridge.h"
 */
 import "C"
@@ -11,6 +12,7 @@ import (
 	"unilib/models/bridge"
 	"unilib/services/commands_facade"
 	"unilib/services/run"
+	"unsafe"
 )
 
 // HIVE
@@ -283,6 +285,13 @@ func BeeGetThumbnails(in *C.char) *C.char {
 
 	result := commands_facade.BeeGetThumbnails(*dto)
 	return ToNativeJson(result)
+}
+
+// FreeString releases a string that was returned to the caller by this library.
+//
+//export FreeString
+func FreeString(str *C.char) {
+	C.free(unsafe.Pointer(str))
 }
 
 func ToNativeJson[T any](result T) *C.char {

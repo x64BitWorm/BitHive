@@ -25,6 +25,8 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
   int filesCount = 0;
   List<DeviceShortInfo> devices = [];
   bool isWritable = true;
+  String? startError;
+  bool hiveReady = false;
 
   @override
   void initState() {
@@ -46,6 +48,9 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
 
   @override
   void didPopNext() {
+    setState(() {
+      hiveReady = false;
+    });
     context.read<HomeBloc>().add(HomeStartEvent());
   }
 
@@ -61,14 +66,25 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
               sizeGb = state.sizeGb;
               filesCount = state.filesCount;
               isWritable = state.isWritable;
+              startError = null;
+              hiveReady = true;
             });
           } else if (state is HomeErrorState) {
-            showErrorDialog(
-              context: context,
-              title: 'Error',
-              message: state.errorMessage,
-              isFatal: false,
-            );
+            setState(() {
+              startError = state.errorMessage;
+              devices = [];
+              hiveReady = false;
+            });
+            if (state.isStartFailure) {
+              showErrorDialog(
+                context: context,
+                title: 'Hive failed to start',
+                message: state.errorMessage.trim().isEmpty
+                    ? 'Check that port 13817 is not in use by another application.'
+                    : state.errorMessage,
+                isFatal: true,
+              );
+            }
           } else if (state is HomeAddDeviceState) {
             context.push('/add-device');
           }
@@ -141,7 +157,9 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
           icon: Icon(Icons.add),
           color: Colors.white,
           tooltip: 'Add Device',
-          onPressed: () => context.read<HomeBloc>().add(HomeAddDeviceEvent()),
+          onPressed: hiveReady
+              ? () => context.read<HomeBloc>().add(HomeAddDeviceEvent())
+              : null,
         ),
         IconButton(
           icon: Icon(Icons.settings),
@@ -160,6 +178,14 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
   }
 
   Widget _buildEmptyDeviceList() {
+    if (startError != null) {
+      return _buildStartError();
+    }
+
+    if (!hiveReady) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -183,6 +209,23 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
             onPressed: () => context.read<HomeBloc>().add(HomeAddDeviceEvent()),
             icon: const Icon(Icons.add),
             label: const Text('Add device'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStartError() {
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          WarningBlockWidget(
+            icon: Icons.error_outline,
+            labelText: startError!,
+            buttonText: 'Retry',
+            onPressed: () => context.read<HomeBloc>().add(HomeStartEvent()),
           ),
         ],
       ),

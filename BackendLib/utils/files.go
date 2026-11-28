@@ -49,7 +49,7 @@ func IsPathSafe(path string) bool {
 	for _, part := range strings.FieldsFunc(path, func(r rune) bool {
 		return r == '/' || r == '\\'
 	}) {
-		if part == "." || part == ".." {
+		if part == "." || part == ".." || strings.TrimRight(part, ". ") == "" {
 			return false
 		}
 	}

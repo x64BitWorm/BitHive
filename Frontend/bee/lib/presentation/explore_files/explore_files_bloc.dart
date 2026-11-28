@@ -84,8 +84,14 @@ class ExploreFilesBloc extends Bloc<ExploreFilesEvent, ExploreFilesState> {
     on<ExploreFilesOpenFileEvent>((event, emit) async {
       final path = p.join(event.beePath, extractName(event.path));
       final exists = await fileExists(path);
+      logService.log("[Explore] Open '$path': exists=$exists");
       if (exists) {
-        await OpenFilex.open(path);
+        try {
+          final result = await OpenFilex.open(path);
+          logService.log("[Explore] Open result: ${result.type} '${result.message}'");
+        } catch (e) {
+          logService.log("[Explore] Open failed '$e'");
+        }
       } else {
         final s = state as ExploreFilesBaseState;
         final name = extractName(event.path);
@@ -103,15 +109,18 @@ class ExploreFilesBloc extends Bloc<ExploreFilesEvent, ExploreFilesState> {
             downloadFiles: [event.path],
         ));
         if (error != null) {
+          logService.log("[Explore] Cannot start download of '$path': $error");
           Fluttertoast.showToast(msg: "Unable to download - $error");
           return;
         }
 
         error = await bridgeService.beeFlowSyncWait();
         if (error != null) {
+          logService.log("[Explore] Download of '$path' failed: $error");
           Fluttertoast.showToast(msg: "Unable to wait - $error");
           return;
         }
+        logService.log("[Explore] Downloaded '$path', exists=${await fileExists(path)}");
 
         entries = replaceExistenceByName(entries, name, true);
         emit(ExploreFilesBaseState(

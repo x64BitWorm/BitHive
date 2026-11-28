@@ -11,6 +11,7 @@ import '../../main.dart';
 import '../../models/dashboard_item.dart';
 import '../../models/progress_block.dart';
 import '../../services/bridge_service.dart';
+import '../../services/log_service.dart';
 import '../../services/settings_service.dart';
 import '../../utils/date.dart';
 import '../../utils/files.dart';
@@ -23,22 +24,29 @@ class HomeBloc extends Bloc<HomeEvent, HomeState>
   final BridgeService bridgeService = getIt<BridgeService>();
   final WorkerService workerService = getIt<WorkerService>();
   final SettingsService settingsService = getIt<SettingsService>();
+  final LogService logService = getIt<LogService>();
   final shareHandler = ShareHandler.instance;
 
   HomeBloc() : super(HomeInitState()) {
     on<HomeInitEvent>((event, emit) async {
-      var isHostDetected = (await bridgeService.beeIsHostDetected(IsHostDetectedIn())).active;
-      if (isHostDetected) {
-        final profile = await bridgeService.beeFlowGetBackupProfile();
-        if (profile.error?.error == null) {
-          await workerService.setSyncPeriod(profile.backupPeriod ~/ dayInNanos);
-        }
+      var isHostDetected = false;
+      try {
+        isHostDetected = (await bridgeService.beeIsHostDetected(IsHostDetectedIn())).active;
+        if (isHostDetected) {
+          final profile = await bridgeService.beeFlowGetBackupProfile();
+          if (profile.error?.error == null) {
+            await workerService.setSyncPeriod(profile.backupPeriod ~/ dayInNanos);
+          }
 
-        SharedMedia? initialMedia = await shareHandler.getInitialSharedMedia();
-        if (initialMedia?.attachments != null) {
-          emitPresentation(FilesSharedEvent(files: initialMedia!.attachments!.map((item) => item!.path).toList()));
-          return;
+          SharedMedia? initialMedia = await shareHandler.getInitialSharedMedia();
+          if (initialMedia?.attachments != null) {
+            emitPresentation(FilesSharedEvent(files: initialMedia!.attachments!.map((item) => item!.path).toList()));
+            return;
+          }
         }
+      } catch (e) {
+        logService.log("[Home] Init failed '$e'");
+        emitPresentation(HomeToastPresentationEvent(message: 'Cannot load backup profile'));
       }
 
       final backupProfile = await settingsService.getLastBackupProfile();

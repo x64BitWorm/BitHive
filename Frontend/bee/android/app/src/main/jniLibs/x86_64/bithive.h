@@ -23,6 +23,7 @@ extern const char *_GoStringPtr(_GoString_ s);
 
 #line 3 "main.go"
 
+#include <stdlib.h>
 #include "bridge.h"
 
 #line 1 "cgo-generated-wrapper"
@@ -113,6 +114,7 @@ extern char* BeeFlowSyncCancel(void);
 extern char* BeeListTree(char* in);
 extern char* BeeKeysCommand(char* in);
 extern char* BeeGetThumbnails(char* in);
+extern void FreeString(char* str);
 
 #ifdef __cplusplus
 }

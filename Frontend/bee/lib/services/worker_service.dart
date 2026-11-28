@@ -140,10 +140,16 @@ class WorkerService {
     if (result.error?.error != null) {
       _logService.log("[Worker] Result error = ${result.error?.error}");
     }
-    await _settingsService.updateSyncStatus(0, 0);
+
+    final isFinished = result.error?.error == null && (result.filesLeft ?? 0) == 0;
+    if (isFinished) {
+      await _settingsService.updateSyncStatus(0, 0);
+    } else {
+      _logService.log("[Worker] Not finished, ${result.filesLeft} files left");
+    }
 
     _logService.log("[Worker] Processed ${result.files?.length} files, ${result.getTotalSize() / (1024 * 1024)} mb");
-    if (result.filesLeft == 0) {
+    if (isFinished) {
       _logService.log("[Worker] Iteration finished");
       await Workmanager().cancelByUniqueName(taskContinuationSyncId);
     }
@@ -223,10 +229,16 @@ class WorkerService {
     if (result.error?.error != null) {
       _logService.log("[Instant] Result error = ${result.error?.error}");
     }
-    await _settingsService.updateSyncStatus(0, 0);
+
+    final isSuccess = result.error?.error == null && (result.filesLeft ?? 0) == 0;
+    if (isSuccess) {
+      await _settingsService.updateSyncStatus(0, 0);
+    } else {
+      _logService.log("[Instant] Not finished, ${result.filesLeft} files left");
+    }
 
     _logService.log("[Instant] Processed ${result.files?.length} files, ${result.getTotalSize() / (1024 * 1024)} mb");
-    return (true, (result.files?.length ?? 0) == 0);
+    return (isSuccess, isSuccess && (result.files?.length ?? 0) == 0);
   }
 
   Future<bool> cancelInstantSync() async {

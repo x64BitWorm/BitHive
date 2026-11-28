@@ -98,7 +98,7 @@ func (p *DownloadFile) downloadOneFile(
 
 	header := make([]byte, encryption.CRYPT_HEADER_SIZE)
 	_, err = io.ReadFull(f, header)
-	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
+	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF) {
 		return fmt.Errorf("cannot read header: %w", err)
 	}
 	offset := downloadReq.Offset

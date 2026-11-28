@@ -157,6 +157,9 @@ func (p *UploadFile) getOutputFilePath(
 func (p *UploadFile) prepareOutputFile(filePath string, uploadReq *messages.FileUploadMsg) (f *os.File, size int64, remain int64, header [17]byte, err error) {
 	tempFilePath := filePath + ".btat"
 	fileInfo, err := os.Stat(tempFilePath)
+	if err == nil && fileInfo.Size() < encryption.CRYPT_HEADER_SIZE {
+		err = os.ErrNotExist
+	}
 
 	dir := filepath.Dir(filePath)
 	if err := os.MkdirAll(dir, 0755); err != nil {

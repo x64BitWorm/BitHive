@@ -42,8 +42,10 @@ class BridgeService {
   final InJsonOutErrorDart _hiveSignoutDevicePointer;
   final InJsonOutErrorDart _hiveCleanCommandPointer;
 
+  static final DynamicLibrary _nativeLib = DynamicLibrary.open("bithive.dll");
+
   static Future<BridgeService> init() async {
-    final nativeLib = DynamicLibrary.open("bithive.dll");
+    final nativeLib = _nativeLib;
     final getHiveStatusPointer = nativeLib
         .lookup<NativeFunction<InVoidOutJsonNative>>('GetHiveStatus')
         .asFunction<InVoidOutJsonDart>();
@@ -101,34 +103,34 @@ class BridgeService {
       this._hiveCleanCommandPointer,
       );
 
-  Future<String?> hiveEnsureStarted() async {
+  Future<({String? error, bool startFailed})> hiveEnsureStarted() async {
     final status = hiveGetStatus();
     if (status.active) {
-      return null;
+      return (error: null, startFailed: false);
     }
 
     final settings = await _settingsService.getSettings();
     if (settings.contentPath == null) {
-      return "Content path not set";
+      return (error: "Content path not set", startFailed: false);
     }
 
     final appDocumentsDir = (await getApplicationSupportDirectory()).path;
     if (appDocumentsDir.isEmpty) {
-      return "Internal path is empty";
+      return (error: "Internal path is empty", startFailed: false);
     }
 
     final listeningInterface = await _networkingService.getWifiIpAddress();
     if (listeningInterface == null) {
-      return "Cannot detect wifi interface";
+      return (error: "Cannot detect wifi interface", startFailed: false);
     }
 
     final storageStatus = await _storageService.getStatus();
     if (storageStatus == null) {
-      return "Cannot gather storage status";
+      return (error: "Cannot gather storage status", startFailed: false);
     }
     final uploadBlocked = settings.maxSizeGb == null ? false : storageStatus.sizeGb >= settings.maxSizeGb!;
 
-    return _hiveStart(HiveStartIn(
+    final error = _hiveStart(HiveStartIn(
       workingPath: appDocumentsDir,
       contentPath: settings.contentPath!,
       backupContentPath: settings.backupContentPath!,
@@ -137,6 +139,7 @@ class BridgeService {
       listenInterface: listeningInterface,
       listenPort: 13817,
     ));
+    return (error: error, startFailed: error != null);
   }
 
   bool hiveEnsureIsWritable() {
@@ -146,7 +149,7 @@ class BridgeService {
 
   GetHiveStatusOut hiveGetStatus() {
     final resultPtr = _getHiveStatusPointer();
-    final result = resultPtr.toDartString();
+    final result = takeOwnedString(_nativeLib, resultPtr)!;
     return deserialize<GetHiveStatusOut>(result, GetHiveStatusOut.fromJson);
   }
 
@@ -168,36 +171,32 @@ class BridgeService {
 
   String? hiveStop() {
     final resultPtr = _hiveStopPointer();
-    return resultPtr == nullptr ? null : resultPtr.toDartString();
+    return takeOwnedString(_nativeLib, resultPtr);
   }
 
   HiveListDevicesOut hiveListDevices() {
     final resultPtr = _getHiveListDevices();
-    final result = resultPtr.toDartString();
+    final result = takeOwnedString(_nativeLib, resultPtr)!;
     return deserialize<HiveListDevicesOut>(result, HiveListDevicesOut.fromJson);
   }
 
   String? hiveUpdateDeviceSettings(HiveUpdateDeviceSettingsIn dto) {
     final dtoJson = serialize(dto, dto.toJson);
     final resultPtr = _hiveUpdateDeviceSettings(dtoJson.toNativeUtf8());
-    return resultPtr == nullptr ? null : resultPtr.toDartString();
+    return takeOwnedString(_nativeLib, resultPtr);
   }
 
   String? hiveSignoutDevice(HiveSignoutDeviceIn dto) {
     final dtoJson = serialize(dto, dto.toJson);
     final resultPtr = _hiveSignoutDevicePointer(dtoJson.toNativeUtf8());
-    return resultPtr == nullptr ? null : resultPtr.toDartString();
+    return takeOwnedString(_nativeLib, resultPtr);
   }
 
   Future<String?> hiveCleanCommand(HiveCleanCommandIn dto) async {
     final result = await Isolate.run(() {
       final dtoJson = serialize(dto, dto.toJson);
-      final nativeLib = DynamicLibrary.open("bithive.dll");
-      final hivePointer = nativeLib
-          .lookup<NativeFunction<InJsonOutErrorNative>>('HiveCleanCommand')
-          .asFunction<InJsonOutErrorDart>();
-      final resultPtr = hivePointer(dtoJson.toNativeUtf8());
-      return resultPtr == nullptr ? null : resultPtr.toDartString();
+      final resultPtr = _hiveCleanCommandPointer(dtoJson.toNativeUtf8());
+      return takeOwnedString(_nativeLib, resultPtr);
     });
     return result;
   }
@@ -205,6 +204,20 @@ class BridgeService {
   String? _hiveStart(HiveStartIn dto) {
     final dtoJson = serialize(dto, dto.toJson);
     final resultPtr = _hiveStartPointer(dtoJson.toNativeUtf8());
-    return resultPtr == nullptr ? null : resultPtr.toDartString();
+    return takeOwnedString(_nativeLib, resultPtr);
+  }
+}
+
+String? takeOwnedString(DynamicLibrary nativeLib, Pointer<Utf8> ptr) {
+  if (ptr == nullptr) {
+    return null;
+  }
+  try {
+    return ptr.toDartString();
+  } finally {
+    final free = nativeLib.lookupFunction<
+        Void Function(Pointer<Utf8>),
+        void Function(Pointer<Utf8>)>('FreeString');
+    free(ptr);
   }
 }
