@@ -84,7 +84,9 @@ For the system to work:
 ### Installing Bee (Client)
 
 #### Android
-1) Download the latest release from the GitHub main page
+1) Download the app (variants) -
+    - from the GitHub releases page
+    - [Obtanium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/x64BitWorm/BitHive)
 2) Install the app
 
 ### Connecting Hive and Bee
