@@ -1,0 +1,24 @@
+BitHive backs up the files on your Android device to a machine you own.
+
+Bee (this app) runs on your phone. Hive runs on your own PC (Windows) or on a Linux server. The files go directly from the phone to the Hive over the local network or by address. There is no cloud and no account: the data stays with you.
+
+Features:
+
+- Scheduled and background sync: backups run on their own, the phone only needs to reach the Hive.
+- Pairing with verification: Hive is found in the local network or connected to by address (a VPS works too). Devices are verified with emojis on both screens, traffic is protected with TLS and every device has its own token.
+- Optional end-to-end encryption: AES-256-GCM, the keys are stored only on the phone and never leave it. Hive only sees ciphertext.
+- Instant share: share files and photos from any app straight to Hive.
+- Explore files on Hive: browse folders, see thumbnails, download and open files.
+- Sync Back: restore the files uploaded after a chosen date to a new phone.
+- Content mirror: an extra copy of the Hive's content in a backup folder.
+- Device management: rename devices, grant full access to all content, choose which devices go into the content mirror.
+- Sync reminders: get notified if a device has not been backed up for a while.
+
+To use the app you need a Hive: the Windows application or the Linux tool (hivetool), both available in the project releases. The installation and setup guide:
+https://github.com/x64BitWorm/BitHive/blob/main/USAGE.md
+
+Notes:
+
+- The app asks for access to all files so that it can back up whole folders in the background, including files created by other apps.
+- With end-to-end encryption the key exists only on this phone. Keep a copy of it (Settings, Encryption): without the key the backup cannot be restored.
+- Source code: https://github.com/x64BitWorm/BitHive (MIT license)

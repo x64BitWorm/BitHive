@@ -1,0 +1,6 @@
+Initial release.
+
+- Automatic and background backups to your own Hive (Windows PC or Linux server)
+- Pairing with emoji verification, TLS and a token for every device
+- Optional end-to-end encryption (AES-256-GCM, keys stay on the phone)
+- Instant share, exploring files on Hive, Sync Back to a new phone
