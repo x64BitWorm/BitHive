@@ -4,6 +4,7 @@ import 'package:bit_hive/services/settings_service.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../l10n/l10n.dart';
 import '../main.dart';
 import '../models/settings_model.dart';
 import 'log_service.dart';
@@ -95,13 +96,16 @@ class NotificationsService {
     NotificationDetails(android: androidPlatformChannelSpecifics);
 
     final neverSynced = lastSyncDate.year < 2001;
+    // Runs in the WorkManager background isolate, where the platform locale may be
+    // unavailable: use the language saved by the main isolate at app start.
+    final appL10n = await loadSavedL10n();
 
     await notifications!.show(
       Random().nextInt(2000000000),
-      'What about sync?',
+      appL10n.syncReminderTitle,
       neverSynced
-          ? 'No synchronization has been done yet'
-          : 'No synchronization for ${DateTime.now().difference(lastSyncDate).inDays} days',
+          ? appL10n.syncReminderNeverSynced
+          : appL10n.syncReminderDaysAgo(DateTime.now().difference(lastSyncDate).inDays),
       platformChannelSpecifics,
     );
   }

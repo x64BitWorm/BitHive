@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -30,9 +31,10 @@ class _LogsScreenState extends State<LogsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Application Logs'),
+        title: Text(l10n.logsTitle),
       ),
       body: BlocBuilder<LogsBloc, LogsState>(
         builder: (context, state) {
@@ -45,7 +47,7 @@ class _LogsScreenState extends State<LogsScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Text(
-                  'Failed to load logs: ${state.message}',
+                  l10n.logsLoadFailed(state.message),
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Colors.red,
                       ),
@@ -59,8 +61,8 @@ class _LogsScreenState extends State<LogsScreen> {
             final logs = state.logs;
 
             if (logs.isEmpty) {
-              return const Center(
-                child: Text('No logs available yet.'),
+              return Center(
+                child: Text(l10n.logsEmpty),
               );
             }
 

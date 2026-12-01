@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:bit_hive/presentation/syncback/syncback_event.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -43,21 +44,22 @@ class _SyncbackScreenState extends State<SyncbackScreen> {
   Widget build(BuildContext context) {
     return BlocBuilder<SyncbackBloc, SyncbackState>(
       builder: (BuildContext context, SyncbackState state) {
+        final l10n = AppLocalizations.of(context)!;
         return Scaffold(
-          appBar: AppBarWidget(caption: 'Sync Back'),
+          appBar: AppBarWidget(caption: l10n.syncBackTitle),
           body: Padding(
             padding: const EdgeInsets.all(10.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.start,
               children: [
-                Text('All files from the specified date onwards will be copied from Hive to this device and placed according to backup settings rules.'),
+                Text(l10n.syncBackDescription),
                 const SizedBox(height: 20),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      'Files after ${_newerThanDate.toIso8601String().split('T')[0]}',
+                      l10n.syncBackFilesAfter(_newerThanDate.toIso8601String().split('T')[0]),
                       style: const TextStyle(fontSize: 18),
                     ),
                     const SizedBox(width: 10),
@@ -72,7 +74,7 @@ class _SyncbackScreenState extends State<SyncbackScreen> {
                   child: TextButton.icon(
                     icon: const Icon(Icons.start),
                     iconAlignment: .end,
-                    label: const Text('Run Sync'),
+                    label: Text(l10n.syncBackRun),
                     onPressed: () {
                       context.go("/instant", extra: InstantShareCall(
                           mode: .download,

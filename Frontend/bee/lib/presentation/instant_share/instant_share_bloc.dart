@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 
+import '../../l10n/l10n.dart';
 import '../../main.dart';
 import '../../models/bridge_models.dart';
 import '../../models/instant_share_call.dart';
@@ -21,7 +22,7 @@ class InstantShareBloc extends Bloc<InstantShareEvent, InstantShareState> {
       void processProgressChange(SyncProcessingStateOut message) async {
         if (message.progress != null) {
           emit((state as InstantShareBaseState).copyWith(progressBlock: ProgressBlock(
-            title: 'Sharing now...\n${message.progress!.files}/${message.progress!.filesTotal} (${bytesToHumanReadableSize(message.progress!.size)})',
+            title: l10n.instantShareInProgress(message.progress!.files, message.progress!.filesTotal, bytesToHumanReadableSize(message.progress!.size)),
             value: message.progress!.files,
             maxValue: message.progress!.filesTotal,
           )));
@@ -31,7 +32,7 @@ class InstantShareBloc extends Bloc<InstantShareEvent, InstantShareState> {
       }
 
       emit(InstantShareBaseState(
-        progressBlock: ProgressBlock(title: 'Sharing...', value: 0, maxValue: 1),
+        progressBlock: ProgressBlock(title: l10n.instantShareStarting, value: 0, maxValue: 1),
       ));
 
       var (success, _) = await workerService.processInstantSync(processProgressChange,
@@ -41,12 +42,12 @@ class InstantShareBloc extends Bloc<InstantShareEvent, InstantShareState> {
       if (!success) {
         emit((state as InstantShareBaseState).copyWith(
           progressBlock: ProgressBlock(
-              title: 'Sharing failed', value: 0, maxValue: 1, status: .fail),
+              title: l10n.instantShareFailed, value: 0, maxValue: 1, status: .fail),
         ));
         await Future.delayed(const Duration(seconds: 2));
       } else {
         await Fluttertoast.showToast(
-            msg: "Completed",
+            msg: l10n.instantShareCompleted,
             toastLength: Toast.LENGTH_SHORT,
             gravity: ToastGravity.BOTTOM,
             fontSize: 16.0

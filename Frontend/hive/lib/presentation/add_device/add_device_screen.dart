@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -27,6 +28,7 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
@@ -47,7 +49,7 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
         },
         child: Scaffold(
           appBar: AppBarWidget(
-            title: 'Adding devices',
+            title: l10n.addingDevicesTitle,
           ),
           body: Padding(
             padding: const EdgeInsets.all(16.0),
@@ -62,13 +64,8 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                       RichText(
                         text: TextSpan(
                           style: Theme.of(context).textTheme.bodyMedium,
-                          children: const [
-                            TextSpan(text: '''
-Congrats! You created your hive. For adding new device -
-  1. Download android app
-  2. Continue connecting in app
-'''
-                            ),
+                          children: [
+                            TextSpan(text: l10n.addDeviceText),
                           ],
                         ),
                       ),
@@ -78,7 +75,7 @@ Congrats! You created your hive. For adding new device -
                 Center(
                   child: Column(
                     children: [
-                      Text('Android app page',
+                      Text(l10n.androidAppPage,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.bold
                         ),

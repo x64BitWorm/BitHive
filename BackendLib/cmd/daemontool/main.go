@@ -175,7 +175,7 @@ func main() {
 	case "cli":
 		args := flag.Args()
 		if len(args) == 0 {
-			fmt.Fprintln(os.Stdout, `Usage of BitHive -
+			fmt.Fprintln(os.Stdout, `Usage of BitHive (1.0.1) -
   stop                       - stops hive service
   signup                     - starts signup process for 5 minutes
     signup list              - show current auth device

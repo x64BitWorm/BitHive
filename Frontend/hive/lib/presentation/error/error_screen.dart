@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -50,6 +51,7 @@ class ErrorDialog extends StatelessWidget {
           return const SizedBox.shrink();
         }
 
+        final l10n = AppLocalizations.of(context)!;
         return AlertDialog(
           title: Text(state.title),
           content: SingleChildScrollView(
@@ -64,7 +66,7 @@ class ErrorDialog extends StatelessWidget {
                   context.read<ErrorBloc>().add(DismissErrorEvent());
                 }
               },
-              child: const Text('OK'),
+              child: Text(l10n.ok),
             ),
           ],
         );

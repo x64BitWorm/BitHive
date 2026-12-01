@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/l10n.dart';
 import 'package:bit_hive/services/bridge_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:bloc_presentation/bloc_presentation.dart';
@@ -77,7 +78,7 @@ class DeviceSettingsBloc extends Bloc<DeviceSettingsEvent, DeviceSettingsState>
       }
 
       if (event.name.trim().isEmpty) {
-        emitPresentation(DeviceSettingsToastPresentationEvent(message: 'Device name cannot be empty'));
+        emitPresentation(DeviceSettingsToastPresentationEvent(message: l10n.deviceNameEmpty));
         return;
       }
 
@@ -127,7 +128,7 @@ class DeviceSettingsBloc extends Bloc<DeviceSettingsEvent, DeviceSettingsState>
 
       var folder = await storageService.selectContentRootFolder();
       if (folder == null) {
-        emitPresentation(DeviceSettingsToastPresentationEvent(message: 'Selected folder has to be within content root folder'));
+        emitPresentation(DeviceSettingsToastPresentationEvent(message: l10n.folderMustBeInContentRoot));
         return;
       }
 

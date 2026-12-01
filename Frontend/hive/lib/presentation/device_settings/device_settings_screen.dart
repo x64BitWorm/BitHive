@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:bit_hive/models/device_settings.dart';
 import 'package:bit_hive/widgets/locations_widget.dart';
 import 'package:bloc_presentation/bloc_presentation.dart';
@@ -70,6 +71,7 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
           }
         },
         builder: (context, state) {
+          final l10n = AppLocalizations.of(context)!;
           if (state is DeviceSettingsLoadingState) {
             return const Scaffold(
               body: Center(child: CircularProgressIndicator()),
@@ -77,8 +79,8 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
           }
 
           if (state is! DeviceSettingsDisplayState) {
-            return const Scaffold(
-              body: Center(child: Text('Device not found')),
+            return Scaffold(
+              body: Center(child: Text(l10n.deviceNotFound)),
             );
           }
 
@@ -87,12 +89,12 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
 
           return Scaffold(
             appBar: AppBarWidget(
-              title: 'Device Settings',
+              title: l10n.deviceSettingsTitle,
               actions: [
                 IconButton(
                   icon: const Icon(Icons.close),
                   color: Colors.white,
-                  tooltip: 'Close',
+                  tooltip: l10n.close,
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -109,12 +111,12 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                       text: TextSpan(
                         style: Theme.of(context).textTheme.bodyMedium,
                         children: [
-                          const TextSpan(text: 'Added - '),
+                          TextSpan(text: l10n.addedPrefix),
                           TextSpan(
                             text: deviceInfo.firstConnect,
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          const TextSpan(text: ', Last sync - '),
+                          TextSpan(text: l10n.lastSyncPrefix),
                           TextSpan(
                             text: deviceInfo.lastConnect,
                             style: const TextStyle(fontWeight: FontWeight.bold),
@@ -134,7 +136,7 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Locations',
+                                    l10n.locationsTitle,
                                     style: TextStyle(fontWeight: FontWeight.w500),
                                   ),
                                   Expanded(
@@ -151,9 +153,7 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                                   Align(
                                     alignment: Alignment.bottomRight,
                                     child: Tooltip(
-                                      message:
-                                      'You can change target content folder for this device to another one.\n'
-                                          'For safety reasons, please move content manually if needed',
+                                      message: l10n.changeBackupFolderTooltip,
                                       child: TextButton(
                                         onPressed: () => context
                                             .read<DeviceSettingsBloc>()
@@ -162,7 +162,7 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                                         ),
                                         style: TextButton.styleFrom(),
                                         child: Text(
-                                          'Change backup folder "${settings.rootFolder}"',
+                                          l10n.changeBackupFolder(settings.rootFolder),
                                         ),
                                       ),
                                     ),
@@ -178,7 +178,7 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'General',
+                                    l10n.generalTitle,
                                     style: TextStyle(fontWeight: FontWeight.w500),
                                   ),
                                   Padding(
@@ -189,7 +189,7 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                                         TextFormField(
                                           initialValue: _deviceName,
                                           decoration: InputDecoration(
-                                            labelText: 'Device Name',
+                                            labelText: l10n.deviceNameLabel,
                                             labelStyle: Theme.of(context,).textTheme.bodyMedium,
                                           ),
                                           style: Theme.of(context,).textTheme.bodyMedium,
@@ -207,7 +207,7 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                                           enableSearch: false,
                                           controller: periodController,
                                           initialSelection: settings.backupPeriod,
-                                          label: const Text('Backup Period'),
+                                          label: Text(l10n.backupPeriod),
                                           onSelected: (int? value) {
                                             if (value != null) {
                                               settings.backupPeriod = value;
@@ -219,26 +219,26 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                                               context,
                                             ).textTheme.bodyMedium,
                                           ),
-                                          dropdownMenuEntries: const [
+                                          dropdownMenuEntries: [
                                             DropdownMenuEntry(
                                               value: 86400000000000,
-                                              label: '1 Day',
+                                              label: l10n.period1Day,
                                             ),
                                             DropdownMenuEntry(
                                               value: 259200000000000,
-                                              label: '3 Days',
+                                              label: l10n.period3Days,
                                             ),
                                             DropdownMenuEntry(
                                               value: 604800000000000,
-                                              label: '1 Week',
+                                              label: l10n.period1Week,
                                             ),
                                             DropdownMenuEntry(
                                               value: 1209600000000000,
-                                              label: '2 Weeks',
+                                              label: l10n.period2Weeks,
                                             ),
                                             DropdownMenuEntry(
                                               value: 2592000000000000,
-                                              label: '1 Month',
+                                              label: l10n.period1Month,
                                             ),
                                           ],
                                           expandedInsets: EdgeInsets.zero,
@@ -251,10 +251,9 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                                             });
                                           },
                                           title: Tooltip(
-                                            message:
-                                            'You will be able to view backed-up data from all connected devices on this device',
+                                            message: l10n.fullContentAccessTooltip,
                                             child: Text(
-                                              "Full content access",
+                                              l10n.fullContentAccess,
                                               style: Theme.of(context,).textTheme.bodyMedium,
                                             ),
                                           ),
@@ -267,10 +266,9 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                                             });
                                           },
                                           title: Tooltip(
-                                            message:
-                                            'Whether to keep a second copy of the content on an additional storage device',
+                                            message: l10n.backupContentTooltip,
                                             child: Text(
-                                              "Backup content",
+                                              l10n.backupContent,
                                               style: Theme.of(context,).textTheme.bodyMedium,
                                             ),
                                           ),
@@ -286,7 +284,7 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                                             style: TextButton.styleFrom(
                                               foregroundColor: Colors.red,
                                             ),
-                                            child: const Text('Kick Device'),
+                                            child: Text(l10n.kickDevice),
                                           ),
                                         ),
                                       ],
@@ -318,7 +316,7 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                     ),
                   );
                 },
-                tooltip: 'Save',
+                tooltip: l10n.save,
                 child: const Icon(Icons.done, size: 40),
               ),
             ),
@@ -332,17 +330,14 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
     showDialog(
       context: ctx,
       builder: (BuildContext context) {
+        final l10n = AppLocalizations.of(context)!;
         return AlertDialog(
-          title: const Text('Kick Device'),
-          content: Text(
-            'Are you sure you want to kick "$deviceLabel"?\n'
-            'This device will lose access to the backup storage.\n'
-            'Backed up files will not be deleted.',
-          ),
+          title: Text(l10n.kickDevice),
+          content: Text(l10n.kickDeviceConfirmation(deviceLabel)),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () {
@@ -352,7 +347,7 @@ class _DeviceSettingsBodyState extends State<_DeviceSettingsBody> {
                 );
               },
               style: FilledButton.styleFrom(backgroundColor: Colors.red),
-              child: const Text('Kick'),
+              child: Text(l10n.kick),
             ),
           ],
         );

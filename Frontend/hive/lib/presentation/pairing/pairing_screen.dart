@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -24,6 +25,7 @@ class PairingScreen extends StatelessWidget {
 class _PairingBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return BlocConsumer<PairingBloc, PairingState>(
       listener: (context, state) {
         if (state is PairingDeniedState || state is PairingConnectedState) {
@@ -36,16 +38,15 @@ class _PairingBody extends StatelessWidget {
         }
 
         return Scaffold(
-          appBar: AppBarWidget(title: 'Bee Pairing'),
+          appBar: AppBarWidget(title: l10n.beePairingTitle),
           body: Padding(
             padding: const EdgeInsets.all(10.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.start,
               children: [
-                const Text('Incoming connection request from local network'),
-                const Text(
-                    'For a secure connection, please ensure your device displays the same emojis -'),
+                Text(l10n.pairingIncomingRequest),
+                Text(l10n.pairingEmojisNotice),
                 const SizedBox(height: 30),
                 Center(
                   child: Column(
@@ -56,7 +57,7 @@ class _PairingBody extends StatelessWidget {
                         textAlign: TextAlign.center,
                       ),
                       Text(
-                        "Bee IP is ${state.beeIP}",
+                        l10n.beeIpIs(state.beeIP),
                         style: const TextStyle(fontSize: 18.0),
                         textAlign: TextAlign.center,
                       ),
@@ -76,7 +77,7 @@ class _PairingBody extends StatelessWidget {
                       context.read<PairingBloc>().add(PairingDenyEvent()),
                   icon: const Icon(Icons.close),
                   iconAlignment: IconAlignment.end,
-                  label: const Text('Deny'),
+                  label: Text(l10n.deny),
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 24, vertical: 16),
@@ -91,7 +92,7 @@ class _PairingBody extends StatelessWidget {
                       context.read<PairingBloc>().add(PairingConnectEvent()),
                   icon: const Icon(Icons.arrow_forward),
                   iconAlignment: IconAlignment.end,
-                  label: const Text('Connect'),
+                  label: Text(l10n.connect),
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 24, vertical: 16),

@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:bit_hive/models/device_short_info.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -56,6 +57,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: _buildAppBar(),
       body: BlocListener<HomeBloc, HomeState>(
@@ -78,9 +80,9 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
             if (state.isStartFailure) {
               showErrorDialog(
                 context: context,
-                title: 'Hive failed to start',
+                title: l10n.hiveFailedToStart,
                 message: state.errorMessage.trim().isEmpty
-                    ? 'Check that port 13817 is not in use by another application.'
+                    ? l10n.checkPortHint
                     : state.errorMessage,
                 isFatal: true,
               );
@@ -102,25 +104,25 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
                       if (!isWritable)
                         WarningBlockWidget(
                           icon: Icons.sd_storage_outlined,
-                          labelText: 'Content storage device is unavailable',
-                          buttonText: 'Retry',
+                          labelText: l10n.contentStorageUnavailable,
+                          buttonText: l10n.retry,
                           onPressed: () => context.read<HomeBloc>().add(HomeStartEvent()),
                         ),
                       RichText(
                         text: TextSpan(
                           style: Theme.of(context).textTheme.bodyMedium,
                           children: [
-                            const TextSpan(text: 'Content Size - '),
+                            TextSpan(text: l10n.contentSizePrefix),
                             TextSpan(
                               text: sizeGb.toString(),
                               style: const TextStyle(fontWeight: FontWeight.bold),
                             ),
-                            const TextSpan(text: ' Gb, Files - '),
+                            TextSpan(text: l10n.contentGbFilesPrefix),
                             TextSpan(
                               text: filesCount.toString(),
                               style: const TextStyle(fontWeight: FontWeight.bold),
                             ),
-                            const TextSpan(text: ', Devices - '),
+                            TextSpan(text: l10n.contentDevicesPrefix),
                             TextSpan(
                               text: devices.length.toString(),
                               style: const TextStyle(fontWeight: FontWeight.bold),
@@ -142,7 +144,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
         height: 60,
         child: FloatingActionButton(
           onPressed: () => context.read<HomeBloc>().add(HomeHiveFolderEvent()),
-          tooltip: 'Open Content Folder',
+          tooltip: l10n.openContentFolder,
           child: const Icon(Icons.folder_outlined, size: 40),
         ),
       ),
@@ -150,13 +152,14 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
   }
 
   PreferredSizeWidget? _buildAppBar() {
+    final l10n = AppLocalizations.of(context)!;
     return AppBarWidget(
-      title: 'Hive',
+      title: l10n.hiveTitle,
       actions: [
         IconButton(
           icon: Icon(Icons.add),
           color: Colors.white,
-          tooltip: 'Add Device',
+          tooltip: l10n.addDeviceTooltip,
           onPressed: hiveReady
               ? () => context.read<HomeBloc>().add(HomeAddDeviceEvent())
               : null,
@@ -164,13 +167,13 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
         IconButton(
           icon: Icon(Icons.settings),
           color: Colors.white,
-          tooltip: 'Settings',
+          tooltip: l10n.settingsTitle,
           onPressed: () => context.push("/settings"),
         ),
         IconButton(
           icon: Icon(Icons.help_outline),
           color: Colors.white,
-          tooltip: 'Help',
+          tooltip: l10n.helpTitle,
           onPressed: () => context.push("/help"),
         ),
       ],
@@ -186,6 +189,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
       return const Center(child: CircularProgressIndicator());
     }
 
+    final l10n = AppLocalizations.of(context)!;
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -193,14 +197,14 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
           Icon(Icons.devices, size: 80, color: Colors.grey.shade400),
           const SizedBox(height: 16),
           Text(
-            'Add your first device!',
+            l10n.addFirstDevice,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            'Connect your Android device to start backing up.',
+            l10n.connectAndroidHint,
             style: TextStyle(color: Colors.grey.shade600),
             textAlign: TextAlign.center,
           ),
@@ -208,7 +212,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
           FilledButton.icon(
             onPressed: () => context.read<HomeBloc>().add(HomeAddDeviceEvent()),
             icon: const Icon(Icons.add),
-            label: const Text('Add device'),
+            label: Text(l10n.addDevice),
           ),
         ],
       ),
@@ -216,6 +220,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
   }
 
   Widget _buildStartError() {
+    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: Column(
@@ -224,7 +229,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
           WarningBlockWidget(
             icon: Icons.error_outline,
             labelText: startError!,
-            buttonText: 'Retry',
+            buttonText: l10n.retry,
             onPressed: () => context.read<HomeBloc>().add(HomeStartEvent()),
           ),
         ],
@@ -233,13 +238,14 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
   }
 
   Widget _buildDeviceList() {
+    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.all(12.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.start,
         children: [
-          Text('Devices List', style: TextStyle(fontWeight: FontWeight.bold)),
+          Text(l10n.devicesList, style: TextStyle(fontWeight: FontWeight.bold)),
           SingleChildScrollView(
             child: GridView.builder(
               shrinkWrap: true,

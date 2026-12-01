@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:bit_hive/l10n/l10n.dart';
 import 'package:bit_hive/services/settings_service.dart';
 import 'package:bit_hive/utils/cached_object.dart';
 import 'package:file_selector/file_selector.dart';
@@ -89,7 +90,7 @@ class StorageService {
     final selectedDirectory = await getDirectoryPath(
       initialDirectory: path,
       canCreateDirectories: true,
-      confirmButtonText: 'Select',
+      confirmButtonText: l10n.select,
     );
     if (selectedDirectory == null || !p.equals(p.dirname(selectedDirectory), path)) {
       return null;
@@ -110,7 +111,7 @@ class StorageService {
     final selectedDirectory = await getDirectoryPath(
       initialDirectory: path,
       canCreateDirectories: true,
-      confirmButtonText: 'Select',
+      confirmButtonText: l10n.select,
     );
 
     return selectedDirectory;

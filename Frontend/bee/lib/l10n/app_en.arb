@@ -1,0 +1,239 @@
+{
+  "@@locale": "en",
+
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "ok": "OK",
+  "apply": "Apply",
+  "copy": "Copy",
+  "delete": "Delete",
+
+  "failedToStartService": "Failed to start service: {error}",
+  "@failedToStartService": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "pageNotFound": "Page not found: {error}",
+  "@pageNotFound": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "usageDocsUrl": "https://github.com/x64BitWorm/BitHive/blob/main/USAGE.md",
+
+  "homeHelp": "Help",
+  "homeSyncBack": "Sync Back",
+  "homeLogs": "Logs",
+  "homeSyncTitle": "Sync",
+  "homeSyncEvery": "Every {period}\n{date}",
+  "@homeSyncEvery": {
+    "placeholders": {
+      "period": { "type": "String" },
+      "date": { "type": "String" }
+    }
+  },
+  "homeSyncNow": "sync now",
+  "homeStorageTitle": "Storage",
+  "homeStorageInfo": "{count, plural, other{{count} files}}\n{size}",
+  "@homeStorageInfo": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "size": { "type": "String" }
+    }
+  },
+  "homeStorageSettings": "settings",
+  "homeLocationsTitle": "Locations",
+  "homeCannotLoadBackupProfile": "Cannot load backup profile",
+  "homeBackupProfileIsEmpty": "Backup profile is empty now",
+  "homeSyncStarting": "Starting sync...",
+  "homeSyncInProgress": "Syncing now...\n{done}/{total} ({size})",
+  "@homeSyncInProgress": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" },
+      "size": { "type": "String" }
+    }
+  },
+  "homeSyncFailed": "Sync failed",
+  "homeSyncCompleted": "Sync completed",
+  "homeAlreadySynced": "Already synced",
+
+  "syncReminderTitle": "What about sync?",
+  "syncReminderNeverSynced": "No synchronization has been done yet",
+  "syncReminderDaysAgo": "{count, plural, other{No synchronization for {count} days}}",
+  "@syncReminderDaysAgo": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "welcomeTitle": "Welcome to BitHive!",
+  "welcomeHiveNotFound": "Unable to find Hive in the same network",
+  "welcomeAddressPrompt": "Do you have a specific address or domain? Enter it here",
+  "welcomeAddressLabel": "IP / Domain",
+  "welcomeIntro": "It allows you to securely backup data from your devices (Android) directly to your PC. Private, Free, Locally\n\nIf you already setup a Hive -\n1. Connect to same WiFi network as your PC with running Hive\n2. On PC, if you don't see the \"Adding\u00a0devices\" heading, click \"Add\u00a0Device\" button at top right corner\n3. Proceed with \"Connect\u00a0to\u00a0Hive\" button below\n\n",
+  "welcomeOtherwisePlease": "Otherwise, please ",
+  "welcomeSetupHiveFirst": "setup Hive first",
+  "welcomeConnectToHive": "Connect to Hive",
+
+  "pairingTitle": "Hive Pairing",
+  "pairingHint": "For a secure connection, please ensure your PC displays same emojis -",
+  "pairingNotShowingTitle": "Is Hive not showing emojis?",
+  "pairingNotShowingHint": "Make sure you click the \"+\" in the top right corner in Hive. Then click \"Deny\" here and try again.",
+  "pairingDeny": "Deny",
+  "pairingConnect": "Connect",
+  "pairingError": "Error: {message}",
+  "@pairingError": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
+
+  "permissionsTitle": "Permissions",
+  "permissionsIntro": "For application to function correctly, permissions to read files, notifications and run in the background are required -",
+  "permissionsBattery": "Battery: No restrictions\noptional but recommended",
+  "permissionsGrantFiles": "Grant files permission",
+  "permissionsGrantNotifications": "Grant notifications permission",
+  "permissionsPowerManagementHint": "We recommend setting power management policy to \"no restrictions\" mode in the power consumption policy, as this interferes with background synchronization (especially on Redmi/Xiaomi)",
+
+  "settingsTitle": "Settings",
+  "settingsBackgroundSync": "Background Sync",
+  "settingsReminderNotifications": "Reminder Notifications",
+  "settingsEncryption": "Encryption",
+  "settingsLeaveHive": "Leave Hive",
+  "settingsLeaveHiveTitle": "Confirmation",
+  "settingsLeaveHiveMessage": "Do you want to leave Hive on this device? Hive data will NOT be deleted.",
+
+  "helpTitle": "How to use it?",
+  "helpBody": "For the app to create backups, your smartphone and computer only need to be on the same Wi-Fi network occasionally.\nYou don't even need to launch the app to initiate a backup — your device will automatically start it when it's time for the next sync.\nYou can configure backup folders from your computer running Hive.\n",
+  "helpReadMore": "Read more about usecases",
+
+  "logsTitle": "Application Logs",
+  "logsLoadFailed": "Failed to load logs: {message}",
+  "@logsLoadFailed": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
+  "logsEmpty": "No logs available yet.",
+
+  "encryptionTitle": "Encryption",
+  "encryptionAddKeyTitle": "Add key",
+  "encryptionAddKeyHelper": "Leave empty for auto generation",
+  "encryptionAddKeyHint": "id(4 bytes):key(32 bytes)",
+  "encryptionAdd": "Add",
+  "encryptionExperimentalTitle": "Experimental feature!",
+  "encryptionExperimentalBody": "At the moment, encryption is applied only to file contents, not to file names",
+  "encryptionKeyCopied": "<ID:KEY> copied to clipboard! Share it to another bee via safe way",
+  "encryptionDeleteKeyTitle": "Are you sure?",
+  "encryptionDeleteKeyMessage": "Once the key is deleted, you will no longer be able to use it to encrypt or decrypt data on this device",
+  "encryptionActivate": "Activate",
+  "encryptionDisable": "Disable",
+  "encryptionRestartTitle": "Restart required",
+  "encryptionRestartBody": "The encryption key will be applied after the app restarts.",
+
+  "exploreTitle": "Explore",
+  "exploreFilterByName": "Filter by name",
+  "exploreFilter": "Filter",
+  "exploreShowLoaded": "Show Loaded",
+  "exploreEntries": "{path} ({count, plural, other{{count} entries}})",
+  "@exploreEntries": {
+    "placeholders": {
+      "path": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "exploreBack": "Back",
+  "exploreShowTreeFailed": "Unable to show tree - {error}",
+  "@exploreShowTreeFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "exploreDownloadFailed": "Unable to download - {error}",
+  "@exploreDownloadFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "exploreWaitFailed": "Unable to wait - {error}",
+  "@exploreWaitFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+
+  "instantShareTitle": "Instant Share",
+  "instantShareInProgress": "Sharing now...\n{done}/{total} ({size})",
+  "@instantShareInProgress": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" },
+      "size": { "type": "String" }
+    }
+  },
+  "instantShareStarting": "Sharing...",
+  "instantShareFailed": "Sharing failed",
+  "instantShareCompleted": "Completed",
+
+  "syncBackTitle": "Sync Back",
+  "syncBackDescription": "All files from the specified date onwards will be copied from Hive to this device and placed according to backup settings rules.",
+  "syncBackFilesAfter": "Files after {date}",
+  "@syncBackFilesAfter": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "syncBackRun": "Run Sync",
+
+  "durationWeeks": "{count, plural, one{1 Week} other{{count} Weeks}}",
+  "@durationWeeks": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "durationDays": "{count, plural, one{1 Day} other{{count} Days}}",
+  "@durationDays": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "durationDaysFractional": "{count} Days",
+  "@durationDaysFractional": {
+    "placeholders": {
+      "count": { "type": "String" }
+    }
+  },
+  "monthJan": "Jan",
+  "monthFeb": "Feb",
+  "monthMar": "Mar",
+  "monthApr": "Apr",
+  "monthMay": "May",
+  "monthJun": "Jun",
+  "monthJul": "Jul",
+  "monthAug": "Aug",
+  "monthSep": "Sep",
+  "monthOct": "Oct",
+  "monthNov": "Nov",
+  "monthDec": "Dec",
+  "sizeZero": "0b",
+  "sizeBytesValue": "{count}b",
+  "@sizeBytesValue": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "sizeValue": "{value}{unit}",
+  "@sizeValue": {
+    "placeholders": {
+      "value": { "type": "String" },
+      "unit": { "type": "String" }
+    }
+  },
+  "sizeUnitBytes": "b",
+  "sizeUnitKilobytes": "Kb",
+  "sizeUnitMegabytes": "Mb",
+  "sizeUnitGigabytes": "Gb",
+  "sizeUnitTerabytes": "Tb"
+}

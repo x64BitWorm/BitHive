@@ -1,3 +1,5 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
+import 'package:bit_hive/l10n/l10n.dart';
 import 'package:bit_hive/presentation/encryption/encryption_bloc.dart';
 import 'package:bit_hive/presentation/encryption/encryption_screen.dart';
 import 'package:bit_hive/presentation/explore_files/explore_files_bloc.dart';
@@ -53,6 +55,7 @@ Future<void> setupLocator() async {
 
 void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  await saveUiLanguage();
   await setupLocator();
   await Workmanager().initialize(
     callbackDispatcher,
@@ -60,7 +63,7 @@ void main(List<String> args) async {
 
   final err = await getIt<BridgeService>().beeEnsureStarted();
   if (err != null) {
-    Fluttertoast.showToast(msg: "Failed to start service: $err");
+    Fluttertoast.showToast(msg: l10n.failedToStartService(err));
   }
 
   await getIt<LogService>().log("App launched");
@@ -97,7 +100,7 @@ class _MyAppState extends State<MyApp> {
         return null;
       },
       errorBuilder: (context, state) {
-        return Scaffold(body: Center(child: Text('Page not found: ${state.error}')));
+        return Scaffold(body: Center(child: Text(AppLocalizations.of(context)!.pageNotFound('${state.error}'))));
       },
       routes: [
         GoRoute(
@@ -235,6 +238,12 @@ class _MyAppState extends State<MyApp> {
           bodyLarge: TextStyle(fontSize: 20.0),
         ),
       ),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      // Russian UI if the system locale is Russian, English otherwise.
+      localeResolutionCallback: (locale, supportedLocales) {
+        return Locale(resolveUiLanguage(locale ?? supportedLocales.first));
+      },
       routerConfig: router,
     );
   }

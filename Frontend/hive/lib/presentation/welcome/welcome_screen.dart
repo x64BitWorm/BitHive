@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:bit_hive/presentation/welcome/welcome_bloc.dart';
 import 'package:bit_hive/presentation/welcome/welcome_event.dart';
 import 'package:bit_hive/presentation/welcome/welcome_state.dart';
@@ -21,8 +22,9 @@ class WelcomeScreen extends StatefulWidget {
 class _WelcomeScreenState extends State<WelcomeScreen> {
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBarWidget(title: 'Welcome to BitHive!'),
+      appBar: AppBarWidget(title: l10n.welcomeTitle),
       body: Padding(
         padding: .all(16.0),
         child: FractionallySizedBox(
@@ -35,21 +37,16 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 text: TextSpan(
                   style: Theme.of(context).textTheme.bodyMedium,
                   children: [
-                    TextSpan(text: '''
-It seems that you running this program for first time. 
-
-BitHive allows you to securely backup data from your Android devices directly to your PC. Private, Free, Locally
-'''
-                    ),
+                    TextSpan(text: l10n.welcomeIntro),
                     TextSpan(
-                      text: 'How can I use the app?',
+                      text: l10n.welcomeHowToUse,
                       style: TextStyle(
                         color: Colors.blue,
                         decoration: TextDecoration.underline,
                       ),
                       recognizer: TapGestureRecognizer()
                         ..onTap = () async {
-                          final url = Uri.parse('https://github.com/x64BitWorm/BitHive/blob/main/USAGE.md');
+                          final url = Uri.parse(l10n.usageGuideUrl);
                           await launchUrl(url);
                         },
                     ),
@@ -77,7 +74,7 @@ BitHive allows you to securely backup data from your Android devices directly to
               onPressed: () => context.read<WelcomeBloc>().add(LetsStartEvent()),
               icon: const Icon(Icons.arrow_forward),
               iconAlignment: .end,
-              label: const Text('Lets start'),
+              label: Text(l10n.letsStart),
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                 shape: RoundedRectangleBorder(

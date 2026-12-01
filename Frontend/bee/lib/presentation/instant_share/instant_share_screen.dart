@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
@@ -27,11 +28,12 @@ class _InstantShareScreenState extends State<InstantShareScreen> {
   Widget build(BuildContext context) {
     return BlocBuilder<InstantShareBloc, InstantShareState>(
       builder: (BuildContext context, InstantShareState state) {
+        final l10n = AppLocalizations.of(context)!;
         final progressBar = state is InstantShareBaseState
             ? state.progressBlock
             : null;
         return Scaffold(
-          appBar: AppBarWidget(caption: 'Instant Share'),
+          appBar: AppBarWidget(caption: l10n.instantShareTitle),
           body: Padding(
             padding: const EdgeInsets.all(10.0),
             child: Center(

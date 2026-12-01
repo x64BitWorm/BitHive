@@ -1,5 +1,6 @@
 import 'dart:ffi';
 import 'dart:isolate';
+import 'package:bit_hive/l10n/l10n.dart';
 import 'package:bit_hive/services/settings_service.dart';
 import 'package:bit_hive/services/storage_service.dart';
 import 'package:ffi/ffi.dart';
@@ -111,22 +112,22 @@ class BridgeService {
 
     final settings = await _settingsService.getSettings();
     if (settings.contentPath == null) {
-      return (error: "Content path not set", startFailed: false);
+      return (error: l10n.errorContentPathNotSet, startFailed: false);
     }
 
     final appDocumentsDir = (await getApplicationSupportDirectory()).path;
     if (appDocumentsDir.isEmpty) {
-      return (error: "Internal path is empty", startFailed: false);
+      return (error: l10n.errorInternalPathEmpty, startFailed: false);
     }
 
     final listeningInterface = await _networkingService.getWifiIpAddress();
     if (listeningInterface == null) {
-      return (error: "Cannot detect wifi interface", startFailed: false);
+      return (error: l10n.errorWifiInterface, startFailed: false);
     }
 
     final storageStatus = await _storageService.getStatus();
     if (storageStatus == null) {
-      return (error: "Cannot gather storage status", startFailed: false);
+      return (error: l10n.errorStorageStatus, startFailed: false);
     }
     final uploadBlocked = settings.maxSizeGb == null ? false : storageStatus.sizeGb >= settings.maxSizeGb!;
 

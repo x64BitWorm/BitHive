@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:bit_hive/presentation/settings/settings_event.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
@@ -36,9 +37,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (BuildContext context, SettingsState state) {
         var backgroundSync = state.backgroundSync;
         var reminderNotifications = state.reminderNotifications;
+        final l10n = AppLocalizations.of(context)!;
 
         return Scaffold(
-          appBar: AppBarWidget(caption: 'Settings'),
+          appBar: AppBarWidget(caption: l10n.settingsTitle),
           body: Padding(
             padding: const EdgeInsets.all(10.0),
             child: Column(
@@ -46,18 +48,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
               mainAxisAlignment: MainAxisAlignment.start,
               children: [
                 SwitchListTile(
-                  title: const Text(
-                    'Background Sync',
-                    style: TextStyle(fontSize: 18.0),
+                  title: Text(
+                    l10n.settingsBackgroundSync,
+                    style: const TextStyle(fontSize: 18.0),
                   ),
                   value: backgroundSync,
                   onChanged: (bool value) =>
                     context.read<SettingsBloc>().add(SettingsBackgroundSyncChangedEvent(enabled: value)),
                 ),
                 SwitchListTile(
-                  title: const Text(
-                    'Reminder Notifications',
-                    style: TextStyle(fontSize: 18.0),
+                  title: Text(
+                    l10n.settingsReminderNotifications,
+                    style: const TextStyle(fontSize: 18.0),
                   ),
                   value: reminderNotifications,
                   onChanged: (bool value) =>
@@ -67,9 +69,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   trailing: state.usesEncryption
                     ? const Icon(Icons.lock_outlined)
                     : const Icon(Icons.lock_open_outlined),
-                  title: const Text(
-                    'Encryption',
-                    style: TextStyle(fontSize: 18.0),
+                  title: Text(
+                    l10n.settingsEncryption,
+                    style: const TextStyle(fontSize: 18.0),
                   ),
                   onTap: () => context.push("/encryption"),
                 ),
@@ -80,7 +82,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       foregroundColor: Colors.red.shade900,
                     ),
                     onPressed: () => _showLeaveConfirmationDialog(context),
-                    child: Text('Leave Hive'),
+                    child: Text(l10n.settingsLeaveHive),
                   ),
                 ),
               ],
@@ -95,14 +97,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showDialog(
       context: context,
       builder: (BuildContext dialogContext) {
+        final l10n = AppLocalizations.of(dialogContext)!;
         return AlertDialog(
-          title: const Text('Confirmation'),
-          content: const Text(
-            'Do you want to leave Hive on this device? Hive data will NOT be deleted.',
+          title: Text(l10n.settingsLeaveHiveTitle),
+          content: Text(
+            l10n.settingsLeaveHiveMessage,
           ),
           actions: <Widget>[
             TextButton(
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
               onPressed: () {
                 Navigator.of(dialogContext).pop();
               },
@@ -111,7 +114,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               style: TextButton.styleFrom(
                 foregroundColor: Colors.red.shade900,
               ),
-              child: const Text('Confirm'),
+              child: Text(l10n.confirm),
               onPressed: () {
                 Navigator.of(dialogContext).pop();
                 context.read<SettingsBloc>().add(SettingsLeaveHiveEvent());

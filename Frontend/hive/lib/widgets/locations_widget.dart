@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:collection/collection.dart';
 
+import 'package:bit_hive/l10n/app_localizations.dart';
+
 import '../models/device_settings.dart';
 import 'location_tile.dart';
 
@@ -33,6 +35,7 @@ class _LocationsWidgetState extends State<LocationsWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -79,7 +82,7 @@ class _LocationsWidgetState extends State<LocationsWidget> {
                 },
                 style: TextButton.styleFrom(),
                 child: Text(
-                  'Add custom path',
+                  l10n.addCustomPath,
                 ),
               ),
             ),

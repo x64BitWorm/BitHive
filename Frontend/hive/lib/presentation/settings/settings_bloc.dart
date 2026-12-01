@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:bit_hive/l10n/l10n.dart';
 import 'package:bit_hive/presentation/settings/settings_presentation_event.dart';
 import 'package:bit_hive/services/settings_service.dart';
 import 'package:bloc_presentation/bloc_presentation.dart';
@@ -51,11 +52,11 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState>
     });
 
     on<SettingsCleanHiveEvent>((event, emit) async {
-      emitPresentation(SettingsToastPresentationEvent(message: 'Starting...'));
+      emitPresentation(SettingsToastPresentationEvent(message: l10n.cleanStarting));
       await bridgeService.hiveCleanCommand(HiveCleanCommandIn(
         inProgressFiles: true,
       ));
-      emitPresentation(SettingsToastPresentationEvent(message: 'Completed!'));
+      emitPresentation(SettingsToastPresentationEvent(message: l10n.cleanCompleted));
     });
 
     on<SettingsResetHiveEvent>((event, emit) async {

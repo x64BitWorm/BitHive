@@ -1,4 +1,5 @@
 
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:bit_hive/widgets/folder_pick_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -49,8 +50,9 @@ class _CreateHiveState extends State<CreateHiveScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBarWidget(title: 'Creating Hive'),
+      appBar: AppBarWidget(title: l10n.creatingHiveTitle),
       body: Padding(
         padding: .all(16.0),
         child: FractionallySizedBox(
@@ -59,11 +61,11 @@ class _CreateHiveState extends State<CreateHiveScreen> {
             crossAxisAlignment: .start,
             mainAxisAlignment: .start,
             children: [
-              Text('For first setup, you need to select folder where backup files will be saved'),
+              Text(l10n.createHiveText),
               SizedBox(height: 30),
               FolderPickWidget(
                 controller: _folderController,
-                  labelText: 'Content Folder',
+                  labelText: l10n.contentFolder,
               ),
             ],
           ),
@@ -81,7 +83,7 @@ class _CreateHiveState extends State<CreateHiveScreen> {
               },
               icon: const Icon(Icons.arrow_forward),
               iconAlignment: .end,
-              label: const Text('Create Hive'),
+              label: Text(l10n.createHive),
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                 shape: RoundedRectangleBorder(

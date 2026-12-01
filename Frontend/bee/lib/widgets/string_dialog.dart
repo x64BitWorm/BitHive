@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 Future<String?> showTextInputDialog(BuildContext context, String title, String initialText, {String hintText = "", String helperText = ""}) async {
@@ -6,6 +7,7 @@ Future<String?> showTextInputDialog(BuildContext context, String title, String i
   return showDialog<String>(
     context: context,
     builder: (BuildContext context) {
+      final l10n = AppLocalizations.of(context)!;
       return AlertDialog(
         title: Text(
           title,
@@ -22,13 +24,13 @@ Future<String?> showTextInputDialog(BuildContext context, String title, String i
         ),
         actions: <Widget>[
           TextButton(
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
             onPressed: () {
               Navigator.of(context).pop(null);
             },
           ),
           ElevatedButton(
-            child: const Text('Apply'),
+            child: Text(l10n.apply),
             onPressed: () {
               Navigator.of(context).pop(controller.text);
             },

@@ -1,0 +1,163 @@
+{
+  "@@locale": "en",
+
+  "trayOpen": "Open",
+  "trayExit": "Exit",
+
+  "ok": "OK",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "confirmation": "Confirmation",
+  "retry": "Retry",
+  "save": "Save",
+  "close": "Close",
+  "settingsTitle": "Settings",
+  "helpTitle": "Help",
+  "addDevice": "Add device",
+  "select": "Select",
+  "selectFolder": "Select folder",
+  "directory": "Directory",
+  "path": "Path",
+  "addCustomPath": "Add custom path",
+
+  "freeSpaceGb": "{count}Gb free",
+  "@freeSpaceGb": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+
+  "timeNow": "now",
+  "minutesAgo": "{count} min ago",
+  "@minutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAgo": "{count, plural, one{{count} hour ago} other{{count} hours ago}}",
+  "@hoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "daysAgo": "{count, plural, one{{count} day ago} other{{count} days ago}}",
+  "@daysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+
+  "errorContentPathNotSet": "Content path not set",
+  "errorInternalPathEmpty": "Internal path is empty",
+  "errorWifiInterface": "Cannot detect wifi interface",
+  "errorStorageStatus": "Cannot gather storage status",
+
+  "usageGuideUrl": "https://github.com/x64BitWorm/BitHive/blob/main/USAGE.md",
+
+  "welcomeTitle": "Welcome to BitHive!",
+  "welcomeIntro": "\nIt seems that you running this program for first time. \n\nBitHive allows you to securely backup data from your Android devices directly to your PC. Private, Free, Locally\n",
+  "welcomeHowToUse": "How can I use the app?",
+  "letsStart": "Lets start",
+
+  "helpHowToUse": "How to use it?",
+  "helpText": "\nFor the app to create backups, your smartphone and computer only need to be on the same Wi-Fi network occasionally.\nYou don't even need to launch the app to initiate a backup — your device will automatically start it when it's time for the next sync.\nYou can configure backup folders in this app.\n",
+  "helpReadMore": "Read more about usecases",
+
+  "creatingHiveTitle": "Creating Hive",
+  "createHiveText": "For first setup, you need to select folder where backup files will be saved",
+  "contentFolder": "Content Folder",
+  "createHive": "Create Hive",
+
+  "addingDevicesTitle": "Adding devices",
+  "addDeviceText": "\nCongrats! You created your hive. For adding new device -\n  1. Download android app\n  2. Continue connecting in app\n",
+  "androidAppPage": "Android app page",
+
+  "beePairingTitle": "Bee Pairing",
+  "pairingIncomingRequest": "Incoming connection request from local network",
+  "pairingEmojisNotice": "For a secure connection, please ensure your device displays the same emojis -",
+  "beeIpIs": "Bee IP is {ip}",
+  "@beeIpIs": {
+    "placeholders": {
+      "ip": {
+        "type": "String"
+      }
+    }
+  },
+  "deny": "Deny",
+  "connect": "Connect",
+
+  "hiveTitle": "Hive",
+  "hiveFailedToStart": "Hive failed to start",
+  "checkPortHint": "Check that port 13817 is not in use by another application.",
+  "contentStorageUnavailable": "Content storage device is unavailable",
+  "contentSizePrefix": "Content Size - ",
+  "contentGbFilesPrefix": " Gb, Files - ",
+  "contentDevicesPrefix": ", Devices - ",
+  "openContentFolder": "Open Content Folder",
+  "addDeviceTooltip": "Add Device",
+  "devicesList": "Devices List",
+  "addFirstDevice": "Add your first device!",
+  "connectAndroidHint": "Connect your Android device to start backing up.",
+
+  "deviceNotFound": "Device not found",
+  "deviceSettingsTitle": "Device Settings",
+  "addedPrefix": "Added - ",
+  "lastSyncPrefix": ", Last sync - ",
+  "locationsTitle": "Locations",
+  "changeBackupFolderTooltip": "You can change target content folder for this device to another one.\nFor safety reasons, please move content manually if needed",
+  "changeBackupFolder": "Change backup folder \"{folder}\"",
+  "@changeBackupFolder": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "generalTitle": "General",
+  "deviceNameLabel": "Device Name",
+  "backupPeriod": "Backup Period",
+  "period1Day": "1 Day",
+  "period3Days": "3 Days",
+  "period1Week": "1 Week",
+  "period2Weeks": "2 Weeks",
+  "period1Month": "1 Month",
+  "fullContentAccess": "Full content access",
+  "fullContentAccessTooltip": "You will be able to view backed-up data from all connected devices on this device",
+  "backupContent": "Backup content",
+  "backupContentTooltip": "Whether to keep a second copy of the content on an additional storage device",
+  "kickDevice": "Kick Device",
+  "kick": "Kick",
+  "kickDeviceConfirmation": "Are you sure you want to kick \"{deviceLabel}\"?\nThis device will lose access to the backup storage.\nBacked up files will not be deleted.",
+  "@kickDeviceConfirmation": {
+    "placeholders": {
+      "deviceLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceNameEmpty": "Device name cannot be empty",
+  "folderMustBeInContentRoot": "Selected folder has to be within content root folder",
+
+  "contentPath": "Content Path",
+  "contentPathHint": "Move content manually, if path changed",
+  "maxContentSizeGb": "Max content size (GB)",
+  "maxContentSizeHint": "Leave blank if you do not need to limit size",
+  "backupContentPath": "Backup content path",
+  "backupContentPathHint": "Second copy of content path (optional)",
+  "cleanTooltip": "Delete \"InProgress\" files (.btat). Necessary after encryption keys changes on Bees",
+  "cleanConfirmation": "All .btat files will be removed. This will not affect downloaded data. Continue?",
+  "clean": "Clean",
+  "resetHive": "Reset Hive",
+  "resetHiveConfirmation": "Do you want to reset Hive? All devices and settings will be deleted and the app will return to its initial state. Hive content data will NOT be deleted.",
+  "saveAndRestart": "Save & Restart",
+  "cleanStarting": "Starting...",
+  "cleanCompleted": "Completed!"
+}

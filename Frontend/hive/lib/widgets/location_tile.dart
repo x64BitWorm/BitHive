@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 class LocationTile extends StatefulWidget {
@@ -54,6 +55,7 @@ class _LocationTileState extends State<LocationTile> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
@@ -70,10 +72,10 @@ class _LocationTileState extends State<LocationTile> {
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
                   ),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     isDense: true,
                     border: InputBorder.none,
-                    hintText: 'Directory',
+                    hintText: l10n.directory,
                     contentPadding: EdgeInsets.zero,
                   ),
                   onChanged: widget.onDirChanged,
@@ -85,10 +87,10 @@ class _LocationTileState extends State<LocationTile> {
                     fontSize: 12,
                     color: Colors.grey[600],
                   ),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     isDense: true,
                     border: InputBorder.none,
-                    hintText: 'Path',
+                    hintText: l10n.path,
                     contentPadding: EdgeInsets.zero,
                   ),
                   onChanged: widget.onPathChanged,

@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
@@ -20,7 +21,11 @@ class HelpScreen extends StatefulWidget {
 Widget helpScreenPreview() {
   return BlocProvider<HelpBloc>(
     create: (_) => HelpBloc(),
-    child: const HelpScreen(),
+    child: const MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: HelpScreen(),
+    ),
   );
 }
 
@@ -29,8 +34,9 @@ class _HelpScreenState extends State<HelpScreen> {
   Widget build(BuildContext context) {
     return BlocBuilder<HelpBloc, HelpState>(
       builder: (BuildContext context, HelpState state) {
+        final l10n = AppLocalizations.of(context)!;
         return Scaffold(
-          appBar: AppBarWidget(title: 'Help'),
+          appBar: AppBarWidget(title: l10n.helpTitle),
           body: Padding(
             padding: const EdgeInsets.all(10.0),
             child: Column(
@@ -38,7 +44,7 @@ class _HelpScreenState extends State<HelpScreen> {
               mainAxisAlignment: MainAxisAlignment.start,
               children: [
                 Text(
-                  'How to use it?',
+                  l10n.helpHowToUse,
                   style: Theme.of(context).textTheme.bodyLarge,
                 ),
                 RichText(
@@ -46,21 +52,17 @@ class _HelpScreenState extends State<HelpScreen> {
                     style: Theme.of(context).textTheme.bodyMedium,
                     children: [
                       TextSpan(
-                        text: '''
-For the app to create backups, your smartphone and computer only need to be on the same Wi-Fi network occasionally.
-You don't even need to launch the app to initiate a backup — your device will automatically start it when it's time for the next sync.
-You can configure backup folders in this app.
-''',
+                        text: l10n.helpText,
                       ),
                       TextSpan(
-                        text: 'Read more about usecases',
+                        text: l10n.helpReadMore,
                         style: TextStyle(
                           color: Colors.blue,
                           decoration: TextDecoration.underline,
                         ),
                         recognizer: TapGestureRecognizer()
                           ..onTap = () async {
-                            final url = Uri.parse('https://github.com/x64BitWorm/BitHive/blob/main/USAGE.md');
+                            final url = Uri.parse(l10n.usageGuideUrl);
                             await launchUrl(url);
                           },
                       ),

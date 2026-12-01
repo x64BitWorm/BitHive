@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:bit_hive/presentation/permissions/permissions_bloc.dart';
 import 'package:bit_hive/presentation/permissions/permissions_event.dart';
 import 'package:bit_hive/presentation/permissions/permissions_state.dart';
@@ -25,6 +26,7 @@ class _PermissionsScreenPairing extends State<PermissionsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return BlocListener<PermissionsBloc, PermissionsState>(
       listener: (context, state) {
         if (state is PermissionsButtonsState) {
@@ -44,9 +46,9 @@ class _PermissionsScreenPairing extends State<PermissionsScreen> {
             crossAxisAlignment: .stretch,
             mainAxisAlignment: .start,
             children: [
-              Text('Permissions', style: Theme.of(context).textTheme.bodyLarge),
+              Text(l10n.permissionsTitle, style: Theme.of(context).textTheme.bodyLarge),
               Text(
-                'For application to function correctly, permissions to read files, notifications and run in the background are required -',
+                l10n.permissionsIntro,
               ),
               SizedBox(height: 30),
               Padding(
@@ -57,17 +59,17 @@ class _PermissionsScreenPairing extends State<PermissionsScreen> {
                   spacing: 5,
                   children: [
                     permissionButton(
-                        'Battery: No restrictions\noptional but recommended', Icons.battery_full,
+                        l10n.permissionsBattery, Icons.battery_full,
                             () => context.read<PermissionsBloc>().add(PermissionsOpenSettingsEvent())
                     ),
                     if (requestForFiles)
                       permissionButton(
-                          'Grant files permission', Icons.file_open,
+                          l10n.permissionsGrantFiles, Icons.file_open,
                               () => context.read<PermissionsBloc>().add(PermissionsFilesRequestedEvent())
                       ),
                     if (requestForNotifications)
                       permissionButton(
-                          'Grant notifications permission', Icons.notifications,
+                          l10n.permissionsGrantNotifications, Icons.notifications,
                               () => context.read<PermissionsBloc>().add(PermissionsNotificationsRequestedEvent())
                       ),
                   ],
@@ -75,7 +77,7 @@ class _PermissionsScreenPairing extends State<PermissionsScreen> {
               ),
               SizedBox(height: 30),
               Text(
-                'We recommend setting power management policy to "no restrictions" mode in the power consumption policy, as this interferes with background synchronization (especially on Redmi/Xiaomi)',
+                l10n.permissionsPowerManagementHint,
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),

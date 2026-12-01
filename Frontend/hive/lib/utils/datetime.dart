@@ -1,3 +1,5 @@
+import 'package:bit_hive/l10n/l10n.dart';
+
 String diffFromNow(DateTime? input) {
   if (input == null) {
     return "";
@@ -7,15 +9,12 @@ String diffFromNow(DateTime? input) {
   final difference = now.difference(input);
 
   if (difference.inSeconds < 60) {
-    return "now";
+    return l10n.timeNow;
   } else if (difference.inMinutes < 60) {
-    final minutes = difference.inMinutes;
-    return "$minutes min ago";
+    return l10n.minutesAgo(difference.inMinutes);
   } else if (difference.inHours < 24) {
-    final hours = difference.inHours;
-    return "$hours ${hours == 1 ? 'hour' : 'hours'} ago";
+    return l10n.hoursAgo(difference.inHours);
   } else {
-    final days = difference.inDays;
-    return "$days ${days == 1 ? 'day' : 'days'} ago";
+    return l10n.daysAgo(difference.inDays);
   }
 }

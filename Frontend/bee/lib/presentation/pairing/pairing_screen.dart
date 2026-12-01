@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:bit_hive/presentation/pairing/pairing_bloc.dart';
 import 'package:bit_hive/presentation/pairing/pairing_event.dart';
 import 'package:bit_hive/presentation/pairing/pairing_state.dart';
@@ -26,6 +27,7 @@ class _PairingScreenPairing extends State<PairingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return BlocListener<PairingBloc, PairingState>(
       listener: (context, state) {
         if (state is PairingDisplayState) {
@@ -39,7 +41,7 @@ class _PairingScreenPairing extends State<PairingScreen> {
         } else if (state is PairingToSplashState) {
           context.go("/");
         } else if (state is PairingErrorState) {
-          Fluttertoast.showToast(msg: "Error: ${state.message}");
+          Fluttertoast.showToast(msg: AppLocalizations.of(context)!.pairingError(state.message));
           context.go("/");
         }
       },
@@ -52,11 +54,11 @@ class _PairingScreenPairing extends State<PairingScreen> {
             mainAxisAlignment: .start,
             children: [
               Text(
-                'Hive Pairing',
+                l10n.pairingTitle,
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
               Text(
-                'For a secure connection, please ensure your PC displays same emojis -',
+                l10n.pairingHint,
               ),
               SizedBox(height: 25),
               Text(
@@ -72,10 +74,10 @@ class _PairingScreenPairing extends State<PairingScreen> {
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text('Is Hive not showing emojis?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                      SizedBox(height: 8),
-                      Text('Make sure you click the "+" in the top right corner in Hive. Then click "Deny" here and try again.'),
+                    children: [
+                      Text(l10n.pairingNotShowingTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 8),
+                      Text(l10n.pairingNotShowingHint),
                     ],
                   ),
                 ),
@@ -95,7 +97,7 @@ class _PairingScreenPairing extends State<PairingScreen> {
                           context.read<PairingBloc>().add(PairingDenyEvent()),
                       icon: const Icon(Icons.close),
                       iconAlignment: .end,
-                      label: const Text('Deny'),
+                      label: Text(l10n.pairingDeny),
                       style: FilledButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 24,
@@ -113,7 +115,7 @@ class _PairingScreenPairing extends State<PairingScreen> {
                       ),
                       icon: const Icon(Icons.arrow_forward),
                       iconAlignment: .end,
-                      label: const Text('Connect'),
+                      label: Text(l10n.pairingConnect),
                       style: FilledButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 24,

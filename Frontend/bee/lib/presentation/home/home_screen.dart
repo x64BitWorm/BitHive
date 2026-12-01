@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:bit_hive/presentation/home/home_event.dart';
 import 'package:bloc_presentation/bloc_presentation.dart';
 import 'package:flutter/material.dart';
@@ -191,6 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   AppBarWidget _buildActionBar(bool actionsAvailable) {
+    final l10n = AppLocalizations.of(context)!;
     return AppBarWidget(
       actions: [
         PopupMenuButton<String>(
@@ -205,34 +207,34 @@ class _HomeScreenState extends State<HomeScreen> {
             }
           },
           itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-            const PopupMenuItem<String>(
+            PopupMenuItem<String>(
               value: 'help',
               child: Row(
                 children: [
-                  Icon(Icons.help_outline),
-                  SizedBox(width: 12),
-                  Text('Help'),
+                  const Icon(Icons.help_outline),
+                  const SizedBox(width: 12),
+                  Text(l10n.homeHelp),
                 ],
               ),
             ),
             if (actionsAvailable)
-              const PopupMenuItem<String>(
+              PopupMenuItem<String>(
                 value: 'syncBack',
                 child: Row(
                   children: [
-                    Icon(Icons.backup),
-                    SizedBox(width: 12),
-                    Text('Sync Back'),
+                    const Icon(Icons.backup),
+                    const SizedBox(width: 12),
+                    Text(l10n.homeSyncBack),
                   ],
                 ),
               ),
-            const PopupMenuItem<String>(
+            PopupMenuItem<String>(
               value: 'logs',
               child: Row(
                 children: [
-                  Icon(Icons.monitor_heart),
-                  SizedBox(width: 12),
-                  Text('Logs'),
+                  const Icon(Icons.monitor_heart),
+                  const SizedBox(width: 12),
+                  Text(l10n.homeLogs),
                 ],
               ),
             ),

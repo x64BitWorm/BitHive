@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path/path.dart' as p;
@@ -51,14 +52,15 @@ class _ExploreFilesScreenState extends State<ExploreFilesScreen> {
   Widget build(BuildContext context) {
     return BlocBuilder<ExploreFilesBloc, ExploreFilesState>(
       builder: (BuildContext context, ExploreFilesState state) {
+        final l10n = AppLocalizations.of(context)!;
         final tree = state is ExploreFilesBaseState ? state : null;
         return Scaffold(
-          appBar: AppBarWidget(caption: 'Explore', actions: [
+          appBar: AppBarWidget(caption: l10n.exploreTitle, actions: [
             PopupMenuButton<String>(
               icon: const Icon(Icons.more_vert),
               onSelected: (String value) async {
                 if (value == 'filter' && tree != null) {
-                  final filter = await showTextInputDialog(context, "Filter by name", tree.filter ?? "");
+                  final filter = await showTextInputDialog(context, l10n.exploreFilterByName, tree.filter ?? "");
                   if (filter == null) {
                     return;
                   }
@@ -78,23 +80,23 @@ class _ExploreFilesScreenState extends State<ExploreFilesScreen> {
                 }
               },
               itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-                const PopupMenuItem<String>(
+                PopupMenuItem<String>(
                   value: 'filter',
                   child: Row(
                     children: [
-                      Icon(Icons.find_in_page),
-                      SizedBox(width: 12),
-                      Text('Filter'),
+                      const Icon(Icons.find_in_page),
+                      const SizedBox(width: 12),
+                      Text(l10n.exploreFilter),
                     ],
                   ),
                 ),
                 CheckedPopupMenuItem<String>(
                   value: 'showLoaded',
                   checked: tree?.showLoaded ?? false,
-                  child: const Row(
+                  child: Row(
                     children: [
-                      SizedBox(width: 12),
-                      Text('Show Loaded'),
+                      const SizedBox(width: 12),
+                      Text(l10n.exploreShowLoaded),
                     ],
                   ),
                 ),
@@ -109,14 +111,14 @@ class _ExploreFilesScreenState extends State<ExploreFilesScreen> {
               children: tree != null
                   ? [
                       Text(
-                        "${tree.path} (${tree.entries.length} entries)",
+                        l10n.exploreEntries(tree.path, tree.entries.length),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       if (tree.path != "/")
                         ListTile(
                           leading: Icon(Icons.keyboard_return),
                           title: Text(
-                            "Back",
+                            l10n.exploreBack,
                             style: Theme.of(context).textTheme.bodyMedium,
                           ),
                           onTap: () {

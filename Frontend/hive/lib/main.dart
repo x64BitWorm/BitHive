@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:bit_hive/l10n/app_localizations.dart';
+import 'package:bit_hive/l10n/l10n.dart';
 import 'package:bit_hive/presentation/add_device/add_device_bloc.dart';
 import 'package:bit_hive/presentation/create_hive/create_hive_bloc.dart';
 import 'package:bit_hive/presentation/create_hive/create_hive_screen.dart';
@@ -179,6 +181,9 @@ class _MyAppState extends State<MyApp> with WindowListener, TrayListener {
           bodyLarge: TextStyle(fontSize: 28.0),
         ),
       ),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localeResolutionCallback: (locale, supportedLocales) => resolveAppLocale(locale),
       routerConfig: router,
     );
   }
@@ -196,9 +201,9 @@ class _MyAppState extends State<MyApp> with WindowListener, TrayListener {
     await trayManager.setToolTip('BitHive');
     Menu menu = Menu(
       items: [
-        MenuItem(key: 'show_window', label: 'Open'),
+        MenuItem(key: 'show_window', label: l10n.trayOpen),
         MenuItem.separator(),
-        MenuItem(key: 'exit_app', label: 'Exit'),
+        MenuItem(key: 'exit_app', label: l10n.trayExit),
       ],
     );
     await trayManager.setContextMenu(menu);

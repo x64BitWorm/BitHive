@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:bit_hive/presentation/settings/settings_event.dart';
 import 'package:bit_hive/presentation/settings/settings_presentation_event.dart';
 import 'package:bloc_presentation/bloc_presentation.dart';
@@ -63,9 +64,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         },
         child: BlocBuilder<SettingsBloc, SettingsState>(
           builder: (BuildContext context, SettingsState state) {
+            final l10n = AppLocalizations.of(context)!;
             if (state is SettingsLoadedState) {
               return Scaffold(
-                appBar: AppBarWidget(title: 'Settings'),
+                appBar: AppBarWidget(title: l10n.settingsTitle),
                 body: Padding(
                   padding: const EdgeInsets.all(10.0),
                   child: Column(
@@ -74,8 +76,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       FolderInputWidget(
                         initialValue: state.contentPath,
-                        label: 'Content Path',
-                        hint: 'Move content manually, if path changed',
+                        label: l10n.contentPath,
+                        hint: l10n.contentPathHint,
                         onChanged: (v) {
                           _contentPath = v;
                         },
@@ -93,9 +95,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           fontWeight: FontWeight.w500,
                         ),
                         decoration: InputDecoration(
-                          labelText: 'Max content size (GB)',
-                          helperText:
-                              'Leave blank if you do not need to limit size',
+                          labelText: l10n.maxContentSizeGb,
+                          helperText: l10n.maxContentSizeHint,
                           labelStyle: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
@@ -104,8 +105,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       FolderInputWidget(
                         initialValue: state.backupContentPath,
-                        label: 'Backup content path',
-                        hint: 'Second copy of content path (optional)',
+                        label: l10n.backupContentPath,
+                        hint: l10n.backupContentPathHint,
                         onChanged: (v) {
                           _backupContentPath = v;
                         },
@@ -114,14 +115,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         mainAxisAlignment: .end,
                         children: [
                           Tooltip(
-                            message:
-                                'Delete "InProgress" files (.btat). Necessary after encryption keys changes on Bees',
+                            message: l10n.cleanTooltip,
                             child: TextButton(
                               onPressed: () async {
                                 final confirmed = await showConfirmDialog(
                                   context,
-                                  "Confirmation",
-                                  "All .btat files will be removed. This will not affect downloaded data. Continue?",
+                                  l10n.confirmation,
+                                  l10n.cleanConfirmation,
                                 );
                                 if (confirmed == true) {
                                   context.read<SettingsBloc>().add(
@@ -129,7 +129,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   );
                                 }
                               },
-                              child: const Text('Clean'),
+                              child: Text(l10n.clean),
                             ),
                           ),
                           TextButton(
@@ -138,7 +138,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                             onPressed: () =>
                                 _showLeaveConfirmationDialog(context),
-                            child: Text('Reset Hive'),
+                            child: Text(l10n.resetHive),
                           ),
                         ],
                       ),
@@ -161,7 +161,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       );
                     },
-                    tooltip: 'Save & Restart',
+                    tooltip: l10n.saveAndRestart,
                     child: const Icon(Icons.save, size: 40),
                   ),
                 ),
@@ -180,24 +180,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _showLeaveConfirmationDialog(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     showDialog(
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: const Text('Confirmation'),
-          content: const Text(
-            'Do you want to reset Hive? All devices and settings will be deleted and the app will return to its initial state. Hive content data will NOT be deleted.',
-          ),
+          title: Text(l10n.confirmation),
+          content: Text(l10n.resetHiveConfirmation),
           actions: <Widget>[
             TextButton(
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
               onPressed: () {
                 Navigator.of(dialogContext).pop();
               },
             ),
             TextButton(
               style: TextButton.styleFrom(foregroundColor: Colors.red.shade900),
-              child: const Text('Confirm'),
+              child: Text(l10n.confirm),
               onPressed: () {
                 Navigator.of(dialogContext).pop();
                 context.read<SettingsBloc>().add(SettingsResetHiveEvent());

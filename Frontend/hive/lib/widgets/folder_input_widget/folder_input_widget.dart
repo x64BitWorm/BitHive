@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -58,6 +59,7 @@ class _FolderInputViewState extends State<_FolderInputView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return BlocListener<FolderInputBloc, FolderInputState>(
       listener: (context, state) {
         if (state is FolderInputReady && _controller.text != state.value) {
@@ -80,7 +82,7 @@ class _FolderInputViewState extends State<_FolderInputView> {
           ),
           suffixIcon: IconButton(
             icon: Icon(Icons.folder),
-            tooltip: 'Select folder',
+            tooltip: l10n.selectFolder,
             onPressed: () => context.read<FolderInputBloc>().add(FolderInputSelectDir()),
           ),
         ),

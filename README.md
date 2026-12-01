@@ -1,4 +1,6 @@
 # BitHive
+Русская версия: [README_RU.md](Docs/README_RU.md)
+
 Local automatic backups for your devices over Wi-Fi. **Bee** (Android) backs up your files to **Hive**, an app running on your own PC or Linux server. No cloud and no accounts: the data goes directly from the phone to your machine.
 
 ![Preview](./Docs/preview.png)

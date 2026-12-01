@@ -8,6 +8,7 @@ import 'package:open_filex/open_filex.dart';
 import 'package:path/path.dart' as p;
 import 'dart:typed_data';
 
+import '../../l10n/l10n.dart';
 import '../../main.dart';
 import '../../models/bridge_models.dart';
 import '../../models/explore_files_models.dart';
@@ -35,7 +36,7 @@ class ExploreFilesBloc extends Bloc<ExploreFilesEvent, ExploreFilesState> {
         requestedImages.clear();
         tree = await bridgeService.beeListTree(ListTreeIn(path: event.path));
         if (tree.error != null) {
-          Fluttertoast.showToast(msg: "Unable to show tree - ${tree.error}");
+          Fluttertoast.showToast(msg: l10n.exploreShowTreeFailed(tree.error!));
           return;
         }
 
@@ -84,11 +85,9 @@ class ExploreFilesBloc extends Bloc<ExploreFilesEvent, ExploreFilesState> {
     on<ExploreFilesOpenFileEvent>((event, emit) async {
       final path = p.join(event.beePath, extractName(event.path));
       final exists = await fileExists(path);
-      logService.log("[Explore] Open '$path': exists=$exists");
       if (exists) {
         try {
-          final result = await OpenFilex.open(path);
-          logService.log("[Explore] Open result: ${result.type} '${result.message}'");
+          await OpenFilex.open(path);
         } catch (e) {
           logService.log("[Explore] Open failed '$e'");
         }
@@ -110,17 +109,16 @@ class ExploreFilesBloc extends Bloc<ExploreFilesEvent, ExploreFilesState> {
         ));
         if (error != null) {
           logService.log("[Explore] Cannot start download of '$path': $error");
-          Fluttertoast.showToast(msg: "Unable to download - $error");
+          Fluttertoast.showToast(msg: l10n.exploreDownloadFailed(error));
           return;
         }
 
         error = await bridgeService.beeFlowSyncWait();
         if (error != null) {
           logService.log("[Explore] Download of '$path' failed: $error");
-          Fluttertoast.showToast(msg: "Unable to wait - $error");
+          Fluttertoast.showToast(msg: l10n.exploreWaitFailed(error));
           return;
         }
-        logService.log("[Explore] Downloaded '$path', exists=${await fileExists(path)}");
 
         entries = replaceExistenceByName(entries, name, true);
         emit(ExploreFilesBaseState(

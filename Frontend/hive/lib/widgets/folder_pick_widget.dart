@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:disk_space_2/disk_space_2.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -16,7 +17,7 @@ class FolderPickWidget extends StatefulWidget {
 }
 
 class _FolderPickWidgetState extends State<FolderPickWidget> {
-  String freeSpaceText = "";
+  int? freeSpaceGb;
 
   @override
   void initState() {
@@ -45,7 +46,7 @@ class _FolderPickWidgetState extends State<FolderPickWidget> {
         double? freeMB = await DiskSpace.getFreeDiskSpaceForPath(p.rootPrefix(selectedDirectory));
         setState(() {
           if (freeMB != null) {
-            freeSpaceText = "${(freeMB / 1024).toInt()}Gb free";
+            freeSpaceGb = (freeMB / 1024).toInt();
           }
         });
       }
@@ -54,13 +55,14 @@ class _FolderPickWidgetState extends State<FolderPickWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return TextField(
       controller: widget.controller,
       style: Theme.of(context).textTheme.bodyMedium,
       decoration: InputDecoration(
         isDense: true,
         labelText: widget.labelText,
-        helperText: freeSpaceText,
+        helperText: freeSpaceGb == null ? "" : l10n.freeSpaceGb(freeSpaceGb!),
         labelStyle: Theme.of(context).textTheme.bodyMedium,
         helperStyle: Theme.of(context).textTheme.bodySmall,
         border: OutlineInputBorder(),

@@ -1,0 +1,3 @@
+- Russian interface: the app follows the system language (Russian or English)
+- Russian documentation: README_RU.md and USAGE_RU.md in the Docs folder
+- Build script for the release archives

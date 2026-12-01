@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:share_handler/share_handler.dart';
 
+import '../../l10n/l10n.dart';
 import '../../main.dart';
 import '../../models/dashboard_item.dart';
 import '../../models/progress_block.dart';
@@ -46,7 +47,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState>
         }
       } catch (e) {
         logService.log("[Home] Init failed '$e'");
-        emitPresentation(HomeToastPresentationEvent(message: 'Cannot load backup profile'));
+        emitPresentation(HomeToastPresentationEvent(message: l10n.homeCannotLoadBackupProfile));
       }
 
       final backupProfile = await settingsService.getLastBackupProfile();
@@ -58,36 +59,36 @@ class HomeBloc extends Bloc<HomeEvent, HomeState>
         locations = backupProfile.backupPaths.map((x) => x.dir).join(", ");
         everyStr = intDurationToHumanReadable(backupProfile.backupPeriod);
       } else {
-        emitPresentation(HomeToastPresentationEvent(message: 'Backup profile is empty now'));
+        emitPresentation(HomeToastPresentationEvent(message: l10n.homeBackupProfileIsEmpty));
       }
 
       emit(
         HomeSetItemsState(
           items: [
             DashboardItem(
-              title: 'Sync',
-              info: 'Every $everyStr\n${formatDate(syncStatus.lastSyncDate)}',
+              title: l10n.homeSyncTitle,
+              info: l10n.homeSyncEvery(everyStr, formatDate(syncStatus.lastSyncDate)),
               icon: Icons.wifi,
               color: isHostDetected ? Colors.cyan : Colors.grey.shade600,
               button: isHostDetected ? DashboardItemButton(
-                  text: 'sync now',
+                  text: l10n.homeSyncNow,
                   color: Colors.cyan.shade800,
                   onPressed: () => add(SyncNowEvent()),
               ) : null,
             ),
             DashboardItem(
-              title: 'Storage',
-              info: '${syncStatus.totalBackupFiles} files\n${bytesToHumanReadableSize(syncStatus.totalBackupBytes)}',
+              title: l10n.homeStorageTitle,
+              info: l10n.homeStorageInfo(syncStatus.totalBackupFiles, bytesToHumanReadableSize(syncStatus.totalBackupBytes)),
               icon: Icons.backup,
               color: Colors.cyan,
               button: DashboardItemButton(
-                text: 'settings',
+                text: l10n.homeStorageSettings,
                 color: Colors.cyan.shade800,
                 onPressed: () => emitPresentation(SyncSettingsEvent()),
               ),
             ),
             DashboardItem(
-              title: 'Locations',
+              title: l10n.homeLocationsTitle,
               info: locations,
               icon: Icons.folder,
               color: Colors.cyan,
@@ -102,7 +103,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState>
       void processProgressChange(SyncProcessingStateOut message) async {
         if (message.progress != null) {
           emit((state as HomeSetItemsState).copyWith(progressBlock: ProgressBlock(
-            title: 'Syncing now...\n${message.progress!.files}/${message.progress!.filesTotal} (${bytesToHumanReadableSize(message.progress!.size)})',
+            title: l10n.homeSyncInProgress(message.progress!.files, message.progress!.filesTotal, bytesToHumanReadableSize(message.progress!.size)),
             value: message.progress!.files,
             maxValue: message.progress!.filesTotal,
           )));
@@ -110,19 +111,19 @@ class HomeBloc extends Bloc<HomeEvent, HomeState>
       }
 
       emit((state as HomeSetItemsState).copyWith(
-        progressBlock: ProgressBlock(title: 'Starting sync...', value: 0, maxValue: 1),
+        progressBlock: ProgressBlock(title: l10n.homeSyncStarting, value: 0, maxValue: 1),
       ));
       var (success, allSynced) = await workerService.processInstantSync(processProgressChange);
       if (!success) {
         emit((state as HomeSetItemsState).copyWith(
           progressBlock: ProgressBlock(
-              title: 'Sync failed', value: 0, maxValue: 1, status: .fail),
+              title: l10n.homeSyncFailed, value: 0, maxValue: 1, status: .fail),
         ));
         return;
       }
       emit((state as HomeSetItemsState).copyWith(
         progressBlock: ProgressBlock(
-            title: allSynced ? 'Already synced' : 'Sync completed', value: 0, maxValue: 1, status: .done),
+            title: allSynced ? l10n.homeAlreadySynced : l10n.homeSyncCompleted, value: 0, maxValue: 1, status: .done),
       ));
     });
 

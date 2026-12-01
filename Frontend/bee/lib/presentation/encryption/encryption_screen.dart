@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -29,20 +30,21 @@ class _EncryptionScreenState extends State<EncryptionScreen> {
   Widget build(BuildContext context) {
     return BlocBuilder<EncryptionBloc, EncryptionState>(
       builder: (BuildContext context, EncryptionState state) {
+        final l10n = AppLocalizations.of(context)!;
         final activeKey = state.activeKey;
         final keys = state.keys;
 
         return Scaffold(
           appBar: AppBarWidget(
-            caption: 'Encryption',
+            caption: l10n.encryptionTitle,
             actions: [
               PopupMenuButton<String>(
                 icon: const Icon(Icons.more_vert),
                 onSelected: (String value) async {
                   if (value == 'add') {
-                    final idValue = await showTextInputDialog(context, "Add key", "",
-                      helperText: "Leave empty for auto generation",
-                      hintText: "id(4 bytes):key(32 bytes)",
+                    final idValue = await showTextInputDialog(context, l10n.encryptionAddKeyTitle, "",
+                      helperText: l10n.encryptionAddKeyHelper,
+                      hintText: l10n.encryptionAddKeyHint,
                     );
                     if (idValue == null) {
                       return;
@@ -58,13 +60,13 @@ class _EncryptionScreenState extends State<EncryptionScreen> {
                   }
                 },
                 itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-                  const PopupMenuItem<String>(
+                  PopupMenuItem<String>(
                     value: 'add',
                     child: Row(
                       children: [
-                        Icon(Icons.add),
-                        SizedBox(width: 12),
-                        Text('Add'),
+                        const Icon(Icons.add),
+                        const SizedBox(width: 12),
+                        Text(l10n.encryptionAdd),
                       ],
                     ),
                   ),
@@ -86,10 +88,10 @@ class _EncryptionScreenState extends State<EncryptionScreen> {
                     padding: const EdgeInsets.all(16.0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text('Experimental feature!', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                        SizedBox(height: 8),
-                        Text('At the moment, encryption is applied only to file contents, not to file names'),
+                      children: [
+                        Text(l10n.encryptionExperimentalTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 8),
+                        Text(l10n.encryptionExperimentalBody),
                       ],
                     ),
                   ),
@@ -119,9 +121,9 @@ class _EncryptionScreenState extends State<EncryptionScreen> {
                             await _showRestartDialog(context);
                           } else if (value == 'copy') {
                             await Clipboard.setData(ClipboardData(text: "${key.id!}:${key.value!}"));
-                            Fluttertoast.showToast(msg: "<ID:KEY> copied to clipboard! Share it to another bee via safe way");
+                            Fluttertoast.showToast(msg: l10n.encryptionKeyCopied);
                           } else if (value == 'delete') {
-                            final confirm = await showConfirmDialog(context, "Are you sure?", "Once the key is deleted, you will no longer be able to use it to encrypt or decrypt data on this device");
+                            final confirm = await showConfirmDialog(context, l10n.encryptionDeleteKeyTitle, l10n.encryptionDeleteKeyMessage);
                             if (confirm != true) {
                               return;
                             }
@@ -130,37 +132,37 @@ class _EncryptionScreenState extends State<EncryptionScreen> {
                         },
                         itemBuilder: (BuildContext context) => [
                           if (activeKey != key.id)
-                            const PopupMenuItem<String>(
+                            PopupMenuItem<String>(
                               value: 'activate',
                               child: ListTile(
-                                leading: Icon(Icons.arrow_forward_outlined),
-                                title: Text('Activate'),
+                                leading: const Icon(Icons.arrow_forward_outlined),
+                                title: Text(l10n.encryptionActivate),
                                 contentPadding: EdgeInsets.zero,
                               ),
                             ),
                           if (activeKey == key.id)
-                            const PopupMenuItem<String>(
+                            PopupMenuItem<String>(
                               value: 'disable',
                               child: ListTile(
-                              leading: Icon(Icons.close),
-                              title: Text('Disable'),
+                              leading: const Icon(Icons.close),
+                              title: Text(l10n.encryptionDisable),
                               contentPadding: EdgeInsets.zero,
                               ),
                             ),
-                          const PopupMenuItem<String>(
+                          PopupMenuItem<String>(
                             value: 'copy',
                             child: ListTile(
-                              leading: Icon(Icons.copy),
-                              title: Text('Copy'),
+                              leading: const Icon(Icons.copy),
+                              title: Text(l10n.copy),
                               contentPadding: EdgeInsets.zero,
                             ),
                           ),
                           if (activeKey != key.id)
-                            const PopupMenuItem<String>(
+                            PopupMenuItem<String>(
                               value: 'delete',
                               child: ListTile(
-                                leading: Icon(Icons.delete, color: Colors.redAccent),
-                                title: Text('Delete', style: TextStyle(color: Colors.redAccent)),
+                                leading: const Icon(Icons.delete, color: Colors.redAccent),
+                                title: Text(l10n.delete, style: const TextStyle(color: Colors.redAccent)),
                                 contentPadding: EdgeInsets.zero,
                               ),
                             ),
@@ -182,15 +184,18 @@ class _EncryptionScreenState extends State<EncryptionScreen> {
 Future<void> _showRestartDialog(BuildContext context) {
   return showDialog(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('Restart required'),
-      content: const Text('The encryption key will be applied after the app restarts.'),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext),
-          child: const Text('OK'),
-        ),
-      ],
-    ),
+    builder: (dialogContext) {
+      final l10n = AppLocalizations.of(dialogContext)!;
+      return AlertDialog(
+        title: Text(l10n.encryptionRestartTitle),
+        content: Text(l10n.encryptionRestartBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.ok),
+          ),
+        ],
+      );
+    },
   );
 }

@@ -1,3 +1,4 @@
+import 'package:bit_hive/l10n/app_localizations.dart';
 import 'package:bit_hive/presentation/welcome/welcome_bloc.dart';
 import 'package:bit_hive/presentation/welcome/welcome_event.dart';
 import 'package:bit_hive/presentation/welcome/welcome_state.dart';
@@ -44,6 +45,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return BlocListener<WelcomeBloc, WelcomeState>(
       listener: (context, state) {
         if (state is WelcomeNavigateToConnectHiveState) {
@@ -56,7 +58,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             context.go("/pairing");
           } else {
             showAddressInputField = true;
-            Fluttertoast.showToast(msg: "Unable to find Hive in the same network");
+            Fluttertoast.showToast(msg: AppLocalizations.of(context)!.welcomeHiveNotFound);
           }
           setState(() {
             loading = false;
@@ -71,7 +73,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
-              Text('Welcome to BitHive!',
+              Text(l10n.welcomeTitle,
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
               if (showAddressInputField)
@@ -80,12 +82,12 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     margin: EdgeInsets.all(16.0),
                     child: Column(
                       children: [
-                        Text('Do you have a specific address or domain? Enter it here',
+                        Text(l10n.welcomeAddressPrompt,
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         TextField(
                           decoration: InputDecoration(
-                            labelText: 'IP / Domain',
+                            labelText: l10n.welcomeAddressLabel,
                             labelStyle: Theme.of(context).textTheme.bodyMedium,
                             prefixIcon: Icon(Icons.router_outlined),
                           ),
@@ -103,26 +105,17 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 text: TextSpan(
                   style: Theme.of(context).textTheme.bodyMedium,
                   children: [
-                    TextSpan(text: '''
-It allows you to securely backup data from your devices (Android/IOS) directly to your PC. Private, Free, Locally
-
-If you already setup a Hive -
-1. Connect to same WiFi network as your PC with running Hive
-2. On PC, if you don't see the "Adding\u00a0devices" heading, click "Add\u00a0Device" button at top right corner
-3. Proceed with "Connect\u00a0to\u00a0Hive" button below
-
-'''
-                    ),
-                    TextSpan(text: 'Otherwise, please '),
+                    TextSpan(text: l10n.welcomeIntro),
+                    TextSpan(text: l10n.welcomeOtherwisePlease),
                     TextSpan(
-                      text: 'setup Hive first',
+                      text: l10n.welcomeSetupHiveFirst,
                       style: TextStyle(
                         color: Colors.blue,
                         decoration: TextDecoration.underline,
                       ),
                       recognizer: TapGestureRecognizer()
                         ..onTap = () async {
-                          final url = Uri.parse('https://github.com/x64BitWorm/BitHive/blob/main/USAGE.md');
+                          final url = Uri.parse(l10n.usageDocsUrl);
                           await launchUrl(url);
                         },
                     ),
@@ -159,7 +152,7 @@ If you already setup a Hive -
                     )
                   : const Icon(Icons.arrow_forward),
                 iconAlignment: IconAlignment.end,
-                label: const Text('Connect to Hive'),
+                label: Text(l10n.welcomeConnectToHive),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                   shape: RoundedRectangleBorder(
