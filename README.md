@@ -27,10 +27,23 @@ The main library of the service. I used VS Code for development
 
 For debugging - `go run cmd/nativelib/main.go --mode server|client`
 
-To build -
-* Android `.\build\android.ps1`
-* Windows `.\build\windows.ps1`
-* Linux `.\build\linux.sh`
+To build the Go libraries alone:
+* Android `.\BackendLib\build\android.ps1`
+* Windows `.\BackendLib\build\windows.ps1`
+* Linux `BackendLib/build/linux.sh`
+
+#### Building the release
+The scripts in the `Build` folder build everything that is published. Go, Flutter, the Android NDK (`ANDROID_NDK_HOME`), gcc and Visual Studio with the C++ workload are needed, plus `Frontend\bee\android\key.properties` with the signing keys.
+* `.\Build\buildAll.ps1` - everything: the Go libraries, hivetool for Linux (through WSL), two Android APKs and the Windows app
+* `.\Build\buildUniversalApk.ps1` or `.\Build\buildArm64Apk.ps1` - only the Android APK, for all ABIs or for arm64 only
+* `.\Build\buildWin.ps1` - only the Windows app
+* `.\Build\buildLinux.ps1` - only hivetool for Linux
+
+The files go to `BackendLib\build\out`:
+* `bithive-android-<version>.apk` - Bee for all ABIs (arm64-v8a, armeabi-v7a, x86_64)
+* `bithive-android-<version>-arm64.apk` - Bee for arm64 only: three times smaller, fits most phones
+* `bithive-windows-<version>.zip` - Hive for Windows
+* `bithive-linux-<version>.zip` - hivetool for Linux, the server without a UI
 
 #### Frontend
 The UI part for Windows (hive) and Android (bee). I used Android Studio 2026 for development

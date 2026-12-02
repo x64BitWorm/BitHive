@@ -85,9 +85,9 @@ For the system to work:
 
 #### Android
 1) Download the app (variants) -
-    - from the GitHub releases page
-    - [Obtanium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/x64BitWorm/BitHive)
-2) Install the app
+    - from the GitHub releases page. There are two APKs: `bithive-android-<version>.apk` works on all supported devices, `bithive-android-<version>-arm64.apk` is three times smaller and is enough for any 64-bit ARM phone (practically all phones of recent years)
+    - [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/x64BitWorm/BitHive)
+2) Install the app. It is the same app in both APKs: an update installs on top of either one
 
 ### Connecting Hive and Bee
 1) Prepare Hive for adding a device. **If Hive is on Windows** - run the app and click "Add Device". **If Hive is on Ubuntu Server** - run the command `hivetool-amd64 signup`

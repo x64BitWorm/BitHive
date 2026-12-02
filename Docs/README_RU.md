@@ -28,10 +28,23 @@ English version: [README.md](../README.md)
 
 Для отладки - `go run cmd/nativelib/main.go --mode server|client`
 
-Для сборки -
-* Android `.\build\android.ps1`
-* Windows `.\build\windows.ps1`
-* Linux `.\build\linux.sh`
+Для сборки только Go-библиотек:
+* Android `.\BackendLib\build\android.ps1`
+* Windows `.\BackendLib\build\windows.ps1`
+* Linux `BackendLib/build/linux.sh`
+
+#### Сборка релиза
+Скрипты в папке `Build` собирают всё, что публикуется. Нужны Go, Flutter, Android NDK (`ANDROID_NDK_HOME`), gcc и Visual Studio с нагрузкой C++, а также `Frontend\bee\android\key.properties` с ключами подписи.
+* `.\Build\buildAll.ps1` - всё сразу: Go-библиотеки, hivetool для Linux (через WSL), два APK для Android и приложение для Windows
+* `.\Build\buildUniversalApk.ps1` или `.\Build\buildArm64Apk.ps1` - только APK для Android: для всех ABI или только для arm64
+* `.\Build\buildWin.ps1` - только приложение для Windows
+* `.\Build\buildLinux.ps1` - только hivetool для Linux
+
+Файлы попадают в `BackendLib\build\out`:
+* `bithive-android-<version>.apk` - Bee для всех ABI (arm64-v8a, armeabi-v7a, x86_64)
+* `bithive-android-<version>-arm64.apk` - Bee только для arm64: втрое меньше, подходит большинству телефонов
+* `bithive-windows-<version>.zip` - Hive для Windows
+* `bithive-linux-<version>.zip` - hivetool для Linux, сервер без интерфейса
 
 #### Frontend
 Часть UI для Windows (hive) и Android (bee). Для разработки я использовал Android Studio 2026

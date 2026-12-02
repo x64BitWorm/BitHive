@@ -50,6 +50,19 @@ android {
         release {
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("release")
+
+            // An APK with one architecture for the stores with a size limit (Build\buildArm64Apk.ps1):
+            //   flutter build apk --target-platform android-arm64 --android-project-arg=target-abis=arm64-v8a
+            // Without the property all three ABIs are packed: the universal APK.
+            // The Flutter flag alone filters only libflutter.so and libapp.so; bithive.so and
+            // the plugin libraries are cut here. The set is replaced, not added to: the Flutter
+            // Gradle plugin fills it with all three ABIs before this block runs.
+            (project.findProperty("target-abis") as String?)?.let { abis ->
+                ndk {
+                    abiFilters.clear()
+                    abiFilters.addAll(abis.split(',').map { it.trim() })
+                }
+            }
         }
     }
 }

@@ -88,9 +88,9 @@ English version: [USAGE.md](../USAGE.md)
 
 #### Android
 1) Скачайте приложение (варианты) -
-    - со страницы релизов GitHub
-    - [Obtanium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/x64BitWorm/BitHive)
-2) Установите приложение
+    - со страницы релизов GitHub. Там два APK: `bithive-android-<version>.apk` работает на всех поддерживаемых устройствах, `bithive-android-<version>-arm64.apk` втрое меньше и подходит для любого телефона с 64-битным ARM-процессором (практически все телефоны последних лет)
+    - [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/x64BitWorm/BitHive)
+2) Установите приложение. В обоих APK одно и то же приложение: обновление установится поверх любого из них
 
 ### Подключение Hive и Bee
 1) Подготовьте Hive к добавлению устройства. **Если Hive работает на Windows** - запустите приложение и нажмите «Добавить устройство». **Если Hive работает на Ubuntu Server** - выполните команду `hivetool-amd64 signup`
