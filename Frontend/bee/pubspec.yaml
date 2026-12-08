@@ -89,7 +89,6 @@ flutter:
   generate: true
 
   assets:
-    - assets/cert.pem
     - assets/logo.png
 
   # The following line ensures that the Material Icons font is

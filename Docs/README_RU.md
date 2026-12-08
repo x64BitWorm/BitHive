@@ -39,6 +39,7 @@ English version: [README.md](../README.md)
 * `.\Build\buildUniversalApk.ps1` или `.\Build\buildArm64Apk.ps1` - только APK для Android: для всех ABI или только для arm64
 * `.\Build\buildWin.ps1` - только приложение для Windows
 * `.\Build\buildLinux.ps1` - только hivetool для Linux
+* `Build/buildArm64Apk.sh` - тот же APK для arm64, но на Linux (без key.properties выходит неподписанным)
 
 Файлы попадают в `BackendLib\build\out`:
 * `bithive-android-<version>.apk` - Bee для всех ABI (arm64-v8a, armeabi-v7a, x86_64)

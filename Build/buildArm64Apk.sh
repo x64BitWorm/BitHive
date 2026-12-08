@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# Bee release APK for arm64 only
+# 1. Go library for Android -> Frontend/bee/android/app/src/main/jniLibs/arm64-v8a/bithive.so
+# 2. flutter build apk --release --target-platform android-arm64 --android-project-arg=target-abis=arm64-v8a
+# 3. Copy to the output folder as bithive-android-<version>-arm64.apk
+#
+# Needs Go, Flutter, JDK 17 and the Android SDK with an NDK (ANDROID_NDK_HOME)
+# (JDK 17 must be installed even with Android Studio)
+#
+# Usage: buildArm64Apk.sh
+# --out-dir - Where the APK is written. Default: BackendLib/build/out.
+# --flutter - The "flutter" command, or the full path to it when it is not in PATH.
+#
+# Example: Build/buildArm64Apk.sh --flutter ~/fvm/versions/3.41.5/bin/flutter
+
+set -euo pipefail
+
+out_dir=''
+flutter='flutter'
+
+while [ $# -gt 0 ]; do
+    case $1 in
+        --out-dir | --flutter)
+            [ $# -ge 2 ] || { echo "$1 needs a value" >&2; exit 1; }
+            case $1 in
+                --out-dir) out_dir=$2 ;;
+                --flutter) flutter=$2 ;;
+            esac
+            shift
+            ;;
+        -h | --help)
+            sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'
+            exit 0
+            ;;
+        *)
+            echo "Unknown argument: $1" >&2
+            exit 1
+            ;;
+    esac
+    shift
+done
+
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+backend="$repo_root/BackendLib"
+bee="$repo_root/Frontend/bee"
+so="$bee/android/app/src/main/jniLibs/arm64-v8a/bithive.so"
+apk="$bee/build/app/outputs/flutter-apk/app-release.apk"
+
+green='' cyan='' red=''
+if [ -t 1 ]; then
+    green=$'\033[32m'
+    cyan=$'\033[36m'
+    red=$'\033[31m'
+fi
+
+color() {
+    if [ -n "$1" ]; then
+        printf '%s%s\033[0m\n' "$1" "$2"
+    else
+        echo "$2"
+    fi
+}
+
+step() {
+    echo
+    color "$cyan" "==> $1"
+}
+
+fail() {
+    echo
+    color "$red" "BUILD FAILED: $1"
+    exit 1
+}
+
+version=$(sed -nE 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' "$bee/pubspec.yaml" | head -n 1)
+[ -n "$version" ] || fail 'Cannot read the version from Frontend/bee/pubspec.yaml.'
+[ -n "$out_dir" ] || out_dir="$backend/build/out"
+out_dir=$(realpath -m "$out_dir")
+
+color "$green" "BitHive $version (arm64 APK)"
+echo "Output folder: $out_dir"
+
+step 'Go library: Android (arm64-v8a)'
+command -v go > /dev/null || fail 'Go is not found in PATH. Install it from https://go.dev/'
+
+ndk=${ANDROID_NDK_HOME:-}
+if [ -z "$ndk" ]; then
+    sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}
+    ndk=$(ls -d "$sdk"/ndk/* 2> /dev/null | sort -V | tail -n 1 || true)
+fi
+cc="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+[ -x "$cc" ] || fail 'The Android NDK is not found. Install it in Android Studio (or set ANDROID_NDK_HOME)'
+
+# The Go module is in BackendLib.
+(
+    cd "$backend"
+    GOOS=android GOARCH=arm64 CGO_ENABLED=1 CC="$cc" \
+        go build -buildmode=c-shared -ldflags='-s -w -checklinkname=0' -o "$so" cmd/nativelib/main.go
+) || fail "go build failed with exit code $?"
+
+step 'Bee: release APK (arm64-v8a only)'
+if ! command -v "$flutter" > /dev/null && [ ! -x "$flutter" ]; then
+    fail "Flutter is not found ('$flutter'). Add it to PATH (or pass --flutter <path to flutter>)"
+fi
+suffix='-arm64'
+if [ ! -f "$bee/android/key.properties" ]; then
+    echo 'Frontend/bee/android/key.properties is missing: the APK will not be signed'
+    suffix='-arm64-unsigned'
+fi
+
+# removing stale output
+rm -f "$apk"
+
+args=(build apk --release --target-platform android-arm64 --android-project-arg=target-abis=arm64-v8a)
+echo "flutter ${args[*]}"
+(
+    cd "$bee"
+    "$flutter" "${args[@]}"
+) || fail "flutter failed with exit code $?"
+[ -f "$apk" ] || fail "The APK was not created: $apk"
+
+step 'Copy'
+mkdir -p "$out_dir"
+file="$out_dir/bithive-android-$version$suffix.apk"
+cp "$apk" "$file"
+
+echo
+color "$green" 'Done. Release files:'
+size=$(stat -c %s "$file")
+printf '  %-40s %8.1f MB  sha256 %s\n' "$(basename "$file")" "$(awk -v b="$size" 'BEGIN { printf "%.1f", b / 1048576 }')" "$(sha256sum "$file" | cut -d ' ' -f 1)"
