@@ -4,8 +4,9 @@
 # 2. flutter build apk --release --target-platform android-arm64 --android-project-arg=target-abis=arm64-v8a
 # 3. Copy to the output folder as bithive-android-<version>-arm64.apk
 #
-# Needs Go, Flutter, JDK 17 and the Android SDK with an NDK (ANDROID_NDK_HOME)
+# Needs yq, Go, Flutter, JDK 17 and the Android SDK with an NDK (ANDROID_NDK_HOME)
 # (JDK 17 must be installed even with Android Studio)
+# The exact tool versions are in requirements.toml
 #
 # Usage: buildArm64Apk.sh
 # --out-dir - Where the APK is written. Default: BackendLib/build/out.
@@ -72,7 +73,13 @@ fail() {
     exit 1
 }
 
-version=$(sed -nE 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' "$bee/pubspec.yaml" | head -n 1)
+requirements="$repo_root/Build/requirements.toml"
+command -v yq tomlq > /dev/null || fail 'yq is not found in PATH. Install it (https://github.com/kislyuk/yq).'
+go_ver=$(tomlq -r '.versions.GOVERSION' "$requirements")
+ndk_ver=$(tomlq -r '.versions.NDKVER' "$requirements")
+flutter_ver=$(tomlq -r '.versions.FLUTTER' "$requirements")
+version=$(yq -r '.version // ""' "$bee/pubspec.yaml")
+version=${version%%+*}
 [ -n "$version" ] || fail 'Cannot read the version from Frontend/bee/pubspec.yaml.'
 [ -n "$out_dir" ] || out_dir="$backend/build/out"
 out_dir=$(realpath -m "$out_dir")
@@ -81,27 +88,30 @@ color "$green" "BitHive $version (arm64 APK)"
 echo "Output folder: $out_dir"
 
 step 'Go library: Android (arm64-v8a)'
-command -v go > /dev/null || fail 'Go is not found in PATH. Install it from https://go.dev/'
+command -v go > /dev/null || fail "Go $go_ver is not found in PATH. Install it from https://go.dev/dl/"
 
-ndk=${ANDROID_NDK_HOME:-}
-if [ -z "$ndk" ]; then
-    sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}
-    ndk=$(ls -d "$sdk"/ndk/* 2> /dev/null | sort -V | tail -n 1 || true)
-fi
+export GOTOOLCHAIN="go$go_ver"
+
+sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}
+ndk=${ANDROID_NDK_HOME:-$sdk/ndk/$ndk_ver}
+ndk_found=$(sed -nE 's/^Pkg\.Revision[[:space:]]*=[[:space:]]*([0-9.]+).*/\1/p' "$ndk/source.properties" 2> /dev/null || true)
 cc="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
-[ -x "$cc" ] || fail 'The Android NDK is not found. Install it in Android Studio (or set ANDROID_NDK_HOME)'
+[ "$ndk_found" = "$ndk_ver" ] && [ -x "$cc" ] ||
+    fail "Android NDK $ndk_ver is not found. Install it in Android Studio (or run sdkmanager \"ndk;$ndk_ver\")"
 
 # The Go module is in BackendLib.
 (
     cd "$backend"
     GOOS=android GOARCH=arm64 CGO_ENABLED=1 CC="$cc" \
-        go build -buildmode=c-shared -ldflags='-s -w -checklinkname=0' -o "$so" cmd/nativelib/main.go
+        go build -trimpath -buildmode=c-shared -ldflags='-s -w -checklinkname=0' -o "$so" cmd/nativelib/main.go
 ) || fail "go build failed with exit code $?"
 
 step 'Bee: release APK (arm64-v8a only)'
 if ! command -v "$flutter" > /dev/null && [ ! -x "$flutter" ]; then
     fail "Flutter is not found ('$flutter'). Add it to PATH (or pass --flutter <path to flutter>)"
 fi
+flutter_found=$("$flutter" --version --machine 2> /dev/null | yq -r '.frameworkVersion') || flutter_found=''
+[ "$flutter_found" = "$flutter_ver" ] || fail "Flutter $flutter_ver is needed, found ${flutter_found:-nothing}"
 suffix='-arm64'
 if [ ! -f "$bee/android/key.properties" ]; then
     echo 'Frontend/bee/android/key.properties is missing: the APK will not be signed'

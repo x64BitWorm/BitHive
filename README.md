@@ -40,6 +40,8 @@ The scripts in the `Build` folder build everything that is published. Go, Flutte
 * `.\Build\buildLinux.ps1` - only hivetool for Linux
 * `Build/buildArm64Apk.sh` - the same arm64 APK on Linux (without key.properties it is not signed)
 
+The tool versions for `buildArm64Apk.sh` are in `Build/requirements.toml`: the build is reproducible only with the same ones.
+
 The files go to `BackendLib\build\out`:
 * `bithive-android-<version>.apk` - Bee for all ABIs (arm64-v8a, armeabi-v7a, x86_64)
 * `bithive-android-<version>-arm64.apk` - Bee for arm64 only: three times smaller, fits most phones

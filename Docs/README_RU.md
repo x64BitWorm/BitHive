@@ -41,6 +41,8 @@ English version: [README.md](../README.md)
 * `.\Build\buildLinux.ps1` - только hivetool для Linux
 * `Build/buildArm64Apk.sh` - тот же APK для arm64, но на Linux (без key.properties выходит неподписанным)
 
+Версии инструментов для `buildArm64Apk.sh` перечислены в `Build/requirements.toml`: сборка воспроизводится только на них.
+
 Файлы попадают в `BackendLib\build\out`:
 * `bithive-android-<version>.apk` - Bee для всех ABI (arm64-v8a, armeabi-v7a, x86_64)
 * `bithive-android-<version>-arm64.apk` - Bee только для arm64: втрое меньше, подходит большинству телефонов

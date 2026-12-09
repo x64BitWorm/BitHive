@@ -1,0 +1,11 @@
+# Tool versions the release APK is built with. (for Build/buildArm64Apk.sh)
+[versions]
+GOVERSION = "1.27.0"
+# sha256 of https://go.dev/dl/go1.27.0.linux-amd64.tar.gz
+GOSHA256 = "675c26c449cbb18fc24b74650de1eabbae6e16f64326fd85a283fb3b58280685"
+# The same NDK is used by the Gradle plugin: it is the default one in Flutter 3.41.5
+NDKVER = "28.2.13676358"
+# Also pinned in Frontend/bee/pubspec.yaml (environment.flutter)
+FLUTTER = "3.41.5"
+# Gradle runs on it (Frontend/bee/android/gradle/gradle-daemon-jvm.properties)
+JDK = "17"
