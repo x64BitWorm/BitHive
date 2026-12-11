@@ -76,7 +76,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build
-        run: Build/buildArm64Apk.sh --flutter "$HOME/flutter/bin/flutter"
+        # bash, not a direct call: the script has no executable bit in the repository
+        run: bash Build/buildArm64Apk.sh --flutter "$HOME/flutter/bin/flutter"
 
       - name: Publish checksum
         run: |
