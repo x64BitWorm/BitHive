@@ -11,8 +11,9 @@ GOARCH="$GOARCH" \
 CC=musl-gcc \
     go build \
         -trimpath \
+        -buildvcs=false \
         -tags "netgo osusergo sqlite_omit_load_extension" \
-        -ldflags="-s -w -linkmode external -extldflags '-static'" \
+        -ldflags="-s -w -buildid= -linkmode external -extldflags '-static'" \
         -o "build/out/hivetool-$GOARCH" \
         ./cmd/daemontool
 

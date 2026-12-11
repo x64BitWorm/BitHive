@@ -1,0 +1,95 @@
+name: Build arm64 APK
+
+# Builds the unsigned reference APK on a Linux runner.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build unsigned arm64 APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Install yq and tomlq
+        run: |
+          pipx install yq
+          venv="$(pipx environment --value PIPX_LOCAL_VENVS)/yq/bin"
+          mkdir -p "$RUNNER_TEMP/bin"
+          ln -s "$venv/yq" "$RUNNER_TEMP/bin/yq"
+          ln -s "$venv/tomlq" "$RUNNER_TEMP/bin/tomlq"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Install toolchain
+        run: |
+          requirements="Build/requirements.toml"
+          go_version="$(tomlq -r '.versions.GOVERSION' "$requirements")"
+          go_sha256="$(tomlq -r '.versions.GOSHA256' "$requirements")"
+          ndk_version="$(tomlq -r '.versions.NDKVER' "$requirements")"
+          flutter_version="$(tomlq -r '.versions.FLUTTER' "$requirements")"
+
+          # Go
+          go_tarball="$RUNNER_TEMP/go${go_version}.linux-amd64.tar.gz"
+          curl --fail --silent --show-error --location \
+            "https://go.dev/dl/go${go_version}.linux-amd64.tar.gz" \
+            --output "$go_tarball"
+          echo "$go_sha256  $go_tarball" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/go"
+          tar --extract --gzip --file "$go_tarball" \
+            --directory "$RUNNER_TEMP/go" --strip-components=1
+          echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
+
+          # NDK
+          sdkmanager="$(command -v sdkmanager || true)"
+          if [ -z "$sdkmanager" ]; then
+            sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          yes | "$sdkmanager" --licenses > /dev/null
+          yes | "$sdkmanager" "ndk;${ndk_version}" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk_version" >> "$GITHUB_ENV"
+
+          # Flutter
+          git clone --depth 1 --branch "$flutter_version" \
+            https://github.com/flutter/flutter.git "$HOME/flutter"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Accept Android SDK licenses
+        run: yes | flutter doctor --android-licenses
+
+      - name: Record build environment
+        run: |
+          {
+            echo "## Build environment"
+            echo "- Checkout path: \`$GITHUB_WORKSPACE\`"
+            echo "- Runner image: \`ubuntu-24.04 ${ImageVersion:-unknown}\`"
+            echo "- Flutter SDK: \`$HOME/flutter\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build
+        run: Build/buildArm64Apk.sh --flutter "$HOME/flutter/bin/flutter"
+
+      - name: Publish checksum
+        run: |
+          {
+            echo "## Artifacts"
+            echo '```'
+            sha256sum BackendLib/build/out/*.apk
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: bithive-android-arm64-unsigned
+          path: BackendLib/build/out/*.apk
+          if-no-files-found: error

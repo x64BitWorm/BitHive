@@ -103,7 +103,7 @@ cc="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang
 (
     cd "$backend"
     GOOS=android GOARCH=arm64 CGO_ENABLED=1 CC="$cc" \
-        go build -trimpath -buildmode=c-shared -ldflags='-s -w -checklinkname=0' -o "$so" cmd/nativelib/main.go
+        go build -trimpath -buildvcs=false -buildmode=c-shared -ldflags='-s -w -buildid= -checklinkname=0' -o "$so" cmd/nativelib/main.go
 ) || fail "go build failed with exit code $?"
 
 step 'Bee: release APK (arm64-v8a only)'
