@@ -1,6 +1,7 @@
 name: Build arm64 APK
 
 # Builds the unsigned reference APK on a Linux runner.
+# The build runs from the fixed path /tmp/BitHive
 
 on:
   workflow_dispatch:
@@ -20,6 +21,11 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@v7
+
+      - name: Copy checkout to the fixed build path
+        run: |
+          rm -rf /tmp/BitHive
+          cp -a "$GITHUB_WORKSPACE" /tmp/BitHive
 
       - name: Install yq and tomlq
         run: |
@@ -70,21 +76,21 @@ jobs:
         run: |
           {
             echo "## Build environment"
-            echo "- Checkout path: \`$GITHUB_WORKSPACE\`"
+            echo "- Build path: \`/tmp/BitHive\`"
             echo "- Runner image: \`ubuntu-24.04 ${ImageVersion:-unknown}\`"
             echo "- Flutter SDK: \`$HOME/flutter\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build
         # bash, not a direct call: the script has no executable bit in the repository
-        run: bash Build/buildArm64Apk.sh --flutter "$HOME/flutter/bin/flutter"
+        run: bash /tmp/BitHive/Build/buildArm64Apk.sh --flutter "$HOME/flutter/bin/flutter"
 
       - name: Publish checksum
         run: |
           {
             echo "## Artifacts"
             echo '```'
-            sha256sum BackendLib/build/out/*.apk
+            sha256sum /tmp/BitHive/BackendLib/build/out/*.apk
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -92,5 +98,5 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: bithive-android-arm64-unsigned
-          path: BackendLib/build/out/*.apk
+          path: /tmp/BitHive/BackendLib/build/out/*.apk
           if-no-files-found: error
