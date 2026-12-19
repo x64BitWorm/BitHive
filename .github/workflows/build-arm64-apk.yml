@@ -29,12 +29,8 @@ jobs:
 
       - name: Install yq and tomlq
         run: |
-          pipx install yq
-          venv="$(pipx environment --value PIPX_LOCAL_VENVS)/yq/bin"
-          mkdir -p "$RUNNER_TEMP/bin"
-          ln -s "$venv/yq" "$RUNNER_TEMP/bin/yq"
-          ln -s "$venv/tomlq" "$RUNNER_TEMP/bin/tomlq"
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          sudo apt-get update
+          sudo apt-get install -y yq
 
       - name: Install toolchain
         run: |

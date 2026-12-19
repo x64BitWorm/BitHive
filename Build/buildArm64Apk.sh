@@ -4,7 +4,8 @@
 # 2. flutter build apk --release --target-platform android-arm64 --android-project-arg=target-abis=arm64-v8a
 # 3. Copy to the output folder as bithive-android-<version>-arm64.apk
 #
-# Needs yq, Go, Flutter, JDK 17 and the Android SDK with an NDK (ANDROID_NDK_HOME)
+# Needs yq (Debian/Ubuntu: apt-get install yq; or pipx install yq), Go, Flutter,
+# JDK 17 and the Android SDK with an NDK (ANDROID_NDK_HOME)
 # (JDK 17 must be installed even with Android Studio)
 # The exact tool versions are in requirements.toml
 #
@@ -74,7 +75,7 @@ fail() {
 }
 
 requirements="$repo_root/Build/requirements.toml"
-command -v yq tomlq > /dev/null || fail 'yq is not found in PATH. Install it (https://github.com/kislyuk/yq).'
+command -v yq tomlq > /dev/null || fail 'yq is not found in PATH. Install it (apt-get install yq or https://github.com/kislyuk/yq).'
 go_ver=$(tomlq -r '.versions.GOVERSION' "$requirements")
 ndk_ver=$(tomlq -r '.versions.NDKVER' "$requirements")
 flutter_ver=$(tomlq -r '.versions.FLUTTER' "$requirements")
@@ -110,7 +111,11 @@ step 'Bee: release APK (arm64-v8a only)'
 if ! command -v "$flutter" > /dev/null && [ ! -x "$flutter" ]; then
     fail "Flutter is not found ('$flutter'). Add it to PATH (or pass --flutter <path to flutter>)"
 fi
-flutter_found=$("$flutter" --version --machine 2> /dev/null | yq -r '.frameworkVersion') || flutter_found=''
+# On the first run a fresh Flutter clone downloads its SDK and prints a progress bar before
+# version. That output cannot be parsed, so the first run is only a warm-up.
+"$flutter" --version --machine > /dev/null 2>&1 || true
+# Only the JSON object is parsed, in case something else gets into output.
+flutter_found=$("$flutter" --version --machine 2> /dev/null | sed -n '/^{/,/^}/p' | yq -r '.frameworkVersion // ""') || flutter_found=''
 [ "$flutter_found" = "$flutter_ver" ] || fail "Flutter $flutter_ver is needed, found ${flutter_found:-nothing}"
 suffix='-arm64'
 if [ ! -f "$bee/android/key.properties" ]; then
