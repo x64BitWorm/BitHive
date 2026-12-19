@@ -3,7 +3,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../widgets/appbar_widget.dart';
@@ -59,6 +58,26 @@ class _HelpScreenState extends State<HelpScreen> {
                         recognizer: TapGestureRecognizer()
                           ..onTap = () async {
                             final url = Uri.parse(l10n.usageDocsUrl);
+                            await launchUrl(url);
+                          },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12.0),
+                RichText(
+                  text: TextSpan(
+                    style: Theme.of(context).textTheme.bodyMedium,
+                    children: [
+                      TextSpan(
+                        text: l10n.privacyPolicy,
+                        style: TextStyle(
+                          color: Colors.blue,
+                          decoration: TextDecoration.underline,
+                        ),
+                        recognizer: TapGestureRecognizer()
+                          ..onTap = () async {
+                            final url = Uri.parse(l10n.privacyPolicyUrl);
                             await launchUrl(url);
                           },
                       ),

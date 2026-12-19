@@ -21,6 +21,8 @@
     }
   },
   "usageDocsUrl": "https://github.com/x64BitWorm/BitHive/blob/main/USAGE.md",
+  "privacyPolicy": "Privacy policy",
+  "privacyPolicyUrl": "https://github.com/x64BitWorm/BitHive/blob/main/PRIVACY.md",
 
   "homeHelp": "Help",
   "homeSyncBack": "Sync Back",

@@ -1,0 +1,56 @@
+name: Deploy docs to GitHub Pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "README.md"
+      - "USAGE.md"
+      - "PRIVACY.md"
+      - "Docs/**"
+      - "Build/buildPages.sh"
+      - "Build/pages_header.html"
+      - ".github/workflows/pages.yml"
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build and deploy the site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Install pandoc
+        run: |
+          command -v pandoc > /dev/null || { sudo apt-get update && sudo apt-get install -y pandoc; }
+
+      - name: Build the site
+        run: bash Build/buildPages.sh --out-dir "$RUNNER_TEMP/site"
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5

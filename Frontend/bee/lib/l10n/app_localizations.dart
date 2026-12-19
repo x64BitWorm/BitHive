@@ -152,6 +152,18 @@ abstract class AppLocalizations {
   /// **'https://github.com/x64BitWorm/BitHive/blob/main/USAGE.md'**
   String get usageDocsUrl;
 
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyPolicy;
+
+  /// No description provided for @privacyPolicyUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'https://github.com/x64BitWorm/BitHive/blob/main/PRIVACY.md'**
+  String get privacyPolicyUrl;
+
   /// No description provided for @homeHelp.
   ///
   /// In en, this message translates to:

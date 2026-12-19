@@ -123,6 +123,26 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   ],
                 ),
               ),
+              const SizedBox(height: 12.0),
+              RichText(
+                text: TextSpan(
+                  style: Theme.of(context).textTheme.bodyMedium,
+                  children: [
+                    TextSpan(
+                      text: l10n.privacyPolicy,
+                      style: TextStyle(
+                        color: Colors.blue,
+                        decoration: TextDecoration.underline,
+                      ),
+                      recognizer: TapGestureRecognizer()
+                        ..onTap = () async {
+                          final url = Uri.parse(l10n.privacyPolicyUrl);
+                          await launchUrl(url);
+                        },
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),

@@ -3,6 +3,8 @@
 
 Local automatic backups for your devices over Wi-Fi. **Bee** (Android) backs up your files to **Hive**, an app running on your own PC or Linux server. No cloud and no accounts: the data goes directly from the phone to your machine.
 
+Privacy policy: [PRIVACY.md](PRIVACY.md)
+
 [4PDA Topic](https://4pda.to/forum/index.php?showtopic=1131437)
 
 ![Preview](./Docs/preview.png)
