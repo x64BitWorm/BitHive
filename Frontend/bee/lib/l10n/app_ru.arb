@@ -10,9 +10,9 @@
 
   "failedToStartService": "Не удалось запустить службу: {error}",
   "pageNotFound": "Страница не найдена: {error}",
-  "usageDocsUrl": "https://github.com/x64BitWorm/BitHive/blob/main/Docs/USAGE_RU.md",
+  "usageDocsUrl": "https://x64bitworm.github.io/BitHive/USAGE_RU.html",
   "privacyPolicy": "Политика конфиденциальности",
-  "privacyPolicyUrl": "https://github.com/x64BitWorm/BitHive/blob/main/Docs/PRIVACY_RU.md",
+  "privacyPolicyUrl": "https://x64bitworm.github.io/BitHive/PRIVACY_RU.html",
 
   "homeHelp": "Помощь",
   "homeSyncBack": "Синк на устройство",

@@ -20,9 +20,9 @@
       "error": { "type": "String" }
     }
   },
-  "usageDocsUrl": "https://github.com/x64BitWorm/BitHive/blob/main/USAGE.md",
+  "usageDocsUrl": "https://x64bitworm.github.io/BitHive/USAGE.html",
   "privacyPolicy": "Privacy policy",
-  "privacyPolicyUrl": "https://github.com/x64BitWorm/BitHive/blob/main/PRIVACY.md",
+  "privacyPolicyUrl": "https://x64bitworm.github.io/BitHive/PRIVACY.html",
 
   "homeHelp": "Help",
   "homeSyncBack": "Sync Back",

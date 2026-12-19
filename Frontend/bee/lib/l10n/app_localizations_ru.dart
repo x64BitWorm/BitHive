@@ -38,14 +38,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get usageDocsUrl =>
-      'https://github.com/x64BitWorm/BitHive/blob/main/Docs/USAGE_RU.md';
+      'https://x64bitworm.github.io/BitHive/USAGE_RU.html';
 
   @override
   String get privacyPolicy => 'Политика конфиденциальности';
 
   @override
   String get privacyPolicyUrl =>
-      'https://github.com/x64BitWorm/BitHive/blob/main/Docs/PRIVACY_RU.md';
+      'https://x64bitworm.github.io/BitHive/PRIVACY_RU.html';
 
   @override
   String get homeHelp => 'Помощь';

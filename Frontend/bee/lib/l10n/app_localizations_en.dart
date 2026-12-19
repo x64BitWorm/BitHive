@@ -37,15 +37,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get usageDocsUrl =>
-      'https://github.com/x64BitWorm/BitHive/blob/main/USAGE.md';
+  String get usageDocsUrl => 'https://x64bitworm.github.io/BitHive/USAGE.html';
 
   @override
   String get privacyPolicy => 'Privacy policy';
 
   @override
   String get privacyPolicyUrl =>
-      'https://github.com/x64BitWorm/BitHive/blob/main/PRIVACY.md';
+      'https://x64bitworm.github.io/BitHive/PRIVACY.html';
 
   @override
   String get homeHelp => 'Help';
