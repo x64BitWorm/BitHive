@@ -1,0 +1,2 @@
+- Privacy policy: a link to it is now available on the Welcome and Help screens
+- Privacy policy and documentation are published on the project website
